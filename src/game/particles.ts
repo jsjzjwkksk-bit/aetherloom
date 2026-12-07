@@ -1,5 +1,7 @@
 // Zero-GC fixed-capacity ring buffers for particles and floating combat text
 
+export type ParticleShape = 'circle' | 'spark' | 'ring' | 'shard' | 'leaf';
+
 export interface ParticleSlot {
   active: boolean;
   x: number;
@@ -11,7 +13,10 @@ export interface ParticleSlot {
   maxLife: number;
   drag: number;
   color: string;
-  shape: 'circle' | 'spark' | 'ring';
+  shape: ParticleShape;
+  rot: number;
+  vrot: number;
+  gravity: number;
 }
 
 export interface FloaterSlot {
@@ -45,6 +50,9 @@ export class ParticlePool {
         drag: 0.92,
         color: '#F59E0B',
         shape: 'circle',
+        rot: 0,
+        vrot: 0,
+        gravity: 0,
       };
     }
   }
@@ -63,8 +71,9 @@ export class ParticlePool {
     size: number,
     maxLife: number,
     color: string,
-    shape: 'circle' | 'spark' | 'ring' = 'circle',
+    shape: ParticleShape = 'circle',
     drag = 0.92,
+    gravity = 0,
   ): void {
     const slot = this.items[this.cursor];
     this.cursor = (this.cursor + 1) % this.items.length;
@@ -79,6 +88,9 @@ export class ParticlePool {
     slot.drag = drag;
     slot.color = color;
     slot.shape = shape;
+    slot.rot = Math.random() * Math.PI * 2;
+    slot.vrot = shape === 'shard' ? (Math.random() - 0.5) * 14 : shape === 'leaf' ? (Math.random() - 0.5) * 5 : 0;
+    slot.gravity = gravity;
   }
 
   public burst(
@@ -92,14 +104,15 @@ export class ParticlePool {
     sizeMax = 5.5,
     lifeMin = 0.22,
     lifeMax = 0.48,
-    shape: 'circle' | 'spark' = 'circle',
+    shape: ParticleShape = 'circle',
+    gravity = 0,
   ): void {
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = speedMin + Math.random() * (speedMax - speedMin);
       const size = sizeMin + Math.random() * (sizeMax - sizeMin);
       const life = lifeMin + Math.random() * (lifeMax - lifeMin);
-      this.spawn(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, size, life, color, shape);
+      this.spawn(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, size, life, color, shape, 0.92, gravity);
     }
   }
 
@@ -112,6 +125,8 @@ export class ParticlePool {
     speedMin: number,
     speedMax: number,
     color: string,
+    shape: ParticleShape = 'spark',
+    gravity = 0,
   ): void {
     for (let i = 0; i < count; i++) {
       const angle = baseAngle + (Math.random() - 0.5) * spread;
@@ -122,10 +137,11 @@ export class ParticlePool {
         Math.cos(angle) * speed,
         Math.sin(angle) * speed,
         2.5 + Math.random() * 3.5,
-        0.2 + Math.random() * 0.26,
+        0.22 + Math.random() * 0.28,
         color,
-        'spark',
+        shape,
         0.9,
+        gravity,
       );
     }
   }
@@ -140,8 +156,12 @@ export class ParticlePool {
         p.active = false;
         continue;
       }
+      if (p.gravity !== 0) {
+        p.vy += p.gravity * dt;
+      }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      p.rot += p.vrot * dt;
       const drag = p.drag === 0.92 ? dampStep : Math.pow(p.drag, dt * 60);
       p.vx *= drag;
       p.vy *= drag;

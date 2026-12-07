@@ -244,9 +244,189 @@ export const PixelItemIcon: React.FC<{ itemId: string; className?: string }> = (
   if (itemId.endsWith('_ingot')) {
     return (
       <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <path d="M2 7h12v5H2V7z" fill="#14181C" />
         <path d="M3 6h10v5H3V6z" fill={color} />
         <rect x="4" y="5" width="8" height="2" fill={accent} />
-        <rect x="5" y="7" width="4" height="2" fill="#FFFFFF" opacity="0.45" />
+        <rect x="5" y="7" width="4" height="2" fill="#FFFFFF" opacity="0.5" />
+      </svg>
+    );
+  }
+
+  // Timber Log (cut bark cylinder with wood rings!)
+  if (itemId === 'wood_log') {
+    return (
+      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <rect x="2" y="4" width="12" height="9" fill="#3B2110" />
+        <rect x="3" y="5" width="7" height="7" fill="#7A4925" />
+        <rect x="4" y="6" width="5" height="1" fill="#9E6338" />
+        <rect x="4" y="9" width="5" height="1" fill="#5A3318" />
+        <rect x="10" y="5" width="3" height="7" fill="#E3BA84" />
+        <rect x="11" y="7" width="1" height="3" fill="#9E6338" />
+      </svg>
+    );
+  }
+
+  // Oak Planks (stacked shaped wood boards!)
+  if (itemId === 'planks') {
+    return (
+      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <rect x="2" y="3" width="12" height="10" fill="#4A2B15" />
+        <rect x="3" y="4" width="10" height="2" fill="#E5BC86" />
+        <rect x="3" y="7" width="10" height="2" fill="#C9945C" />
+        <rect x="3" y="10" width="10" height="2" fill="#B07943" />
+        <rect x="8" y="4" width="1" height="2" fill="#6E4224" />
+        <rect x="5" y="7" width="1" height="2" fill="#6E4224" />
+        <rect x="10" y="10" width="1" height="2" fill="#6E4224" />
+      </svg>
+    );
+  }
+
+  // Wood Stick (diagonal wooden rod)
+  if (itemId === 'stick') {
+    return (
+      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <rect x="3" y="11" width="2" height="2" fill="#5A3418" />
+        <rect x="5" y="9" width="2" height="2" fill="#8C5832" />
+        <rect x="7" y="7" width="2" height="2" fill="#B07943" />
+        <rect x="9" y="5" width="2" height="2" fill="#8C5832" />
+        <rect x="11" y="3" width="2" height="2" fill="#D6A46E" />
+      </svg>
+    );
+  }
+
+  // Plant Fiber (bound green meadow sheaf)
+  if (itemId === 'fiber') {
+    return (
+      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <path d="M4 3h2v10H4V3zm3 1h2v9H7V4zm3-1h2v10h-2V3z" fill="#3F8F45" />
+        <rect x="5" y="3" width="1" height="6" fill="#A7E696" />
+        <rect x="10" y="3" width="1" height="6" fill="#A7E696" />
+        <rect x="3" y="8" width="10" height="2" fill="#D4A455" />
+      </svg>
+    );
+  }
+
+  // Cobblestone / Stone Chunk
+  if (itemId === 'stone_chunk') {
+    return (
+      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <path d="M4 4h8v2h2v5h-2v2H4v-2H2V6h2V4z" fill="#334155" />
+        <path d="M5 5h6v1h2v4h-2v2H5v-2H3V6h2V5z" fill="#7E8790" />
+        <rect x="5" y="5" width="4" height="2" fill="#CBD5E1" />
+        <rect x="9" y="8" width="3" height="2" fill="#475569" />
+      </svg>
+    );
+  }
+
+  // Coal Chunk
+  if (itemId === 'coal') {
+    return (
+      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <path d="M5 3h6v2h2v6h-2v2H5v-2H3V5h2V3z" fill="#0F1317" />
+        <path d="M5 4h5v2h2v4h-2v2H6v-2H4V6h1V4z" fill="#2A2F33" />
+        <rect x="5" y="5" width="3" height="2" fill="#64748B" />
+      </svg>
+    );
+  }
+
+  // Raw Ores (Iron / Gold / Emberite)
+  if (itemId.endsWith('_ore')) {
+    return (
+      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <path d="M4 3h8v2h2v6h-2v2H4v-2H2V5h2V3z" fill="#272F38" />
+        <path d="M5 4h6v1h2v5h-2v2H5v-2H3V5h2V4z" fill={color} />
+        <rect x="5" y="5" width="3" height="2" fill={accent} />
+        <rect x="9" y="7" width="3" height="3" fill={accent} />
+        <rect x="5" y="9" width="2" height="2" fill={accent} />
+        <rect x="6" y="5" width="1" height="1" fill="#FFFFFF" opacity="0.7" />
+      </svg>
+    );
+  }
+
+  // Crystals & Gems
+  if (itemId === 'crystal_shard' || itemId === 'aetherium_gem') {
+    return (
+      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <path d="M7 2h2v2h2v3h1v3h-2v2H9v2H7v-2H6v-2H4V7h1V4h2V2z" fill="#1E1B4B" />
+        <path d="M7 3h2v2h2v5H9v3H7v-3H5V5h2V3z" fill={color} />
+        <path d="M7 4h2v5H7V4z" fill={accent} />
+        <rect x="7" y="4" width="1" height="2" fill="#FFFFFF" />
+      </svg>
+    );
+  }
+
+  // Obsidian Block
+  if (itemId === 'obsidian_block') {
+    return (
+      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <rect x="2" y="2" width="12" height="12" fill="#140E1C" />
+        <rect x="3" y="3" width="10" height="10" fill="#2A2135" />
+        <rect x="4" y="4" width="3" height="3" fill="#7C3AED" />
+        <rect x="9" y="8" width="3" height="3" fill="#9D7AD2" />
+        <rect x="5" y="10" width="2" height="1" fill="#C4B5FD" />
+      </svg>
+    );
+  }
+
+  // Walls (Timber Wall & Stone Wall)
+  if (itemId === 'wood_wall' || itemId === 'stone_wall') {
+    const isWood = itemId === 'wood_wall';
+    return (
+      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <rect x="2" y="2" width="12" height="12" fill="#181512" />
+        {isWood ? (
+          <>
+            <rect x="3" y="3" width="3" height="10" fill="#8C5832" />
+            <rect x="7" y="3" width="2" height="10" fill="#A46A3E" />
+            <rect x="10" y="3" width="3" height="10" fill="#7A4925" />
+            <rect x="3" y="6" width="10" height="2" fill="#5A3318" />
+            <rect x="3" y="3" width="10" height="1" fill="#D6A46E" />
+          </>
+        ) : (
+          <>
+            <rect x="3" y="3" width="10" height="10" fill="#7E8790" />
+            <rect x="3" y="3" width="4" height="3" fill="#CBD5E1" />
+            <rect x="9" y="3" width="4" height="3" fill="#CBD5E1" />
+            <rect x="3" y="7" width="10" height="1" fill="#334155" />
+            <rect x="3" y="10" width="10" height="1" fill="#334155" />
+            <rect x="7" y="7" width="1" height="3" fill="#334155" />
+          </>
+        )}
+      </svg>
+    );
+  }
+
+  // Supply Chest
+  if (itemId === 'chest') {
+    return (
+      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <rect x="2" y="3" width="12" height="10" fill="#2A180A" />
+        <rect x="3" y="4" width="10" height="8" fill="#A16232" />
+        <rect x="3" y="4" width="10" height="3" fill="#C9884B" />
+        <rect x="3" y="7" width="10" height="1" fill="#334155" />
+        <rect x="7" y="6" width="2" height="3" fill="#FACC15" />
+      </svg>
+    );
+  }
+
+  // Leather Hide
+  if (itemId === 'leather') {
+    return (
+      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <path d="M4 3h8v2h2v6h-2v2H4v-2H2V5h2V3z" fill="#4A2510" />
+        <path d="M5 4h6v2h2v4h-2v2H5v-2H3V6h2V4z" fill="#A65E33" />
+        <rect x="5" y="5" width="4" height="2" fill="#D49566" />
+      </svg>
+    );
+  }
+
+  // Boss Trophies
+  if (itemId.startsWith('boss_trophy')) {
+    return (
+      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+        <path d="M3 4h2v3h2V3h2v4h2V4h2v7H3V4z" fill={color} />
+        <rect x="4" y="9" width="8" height="3" fill={accent} />
+        <rect x="7" y="5" width="2" height="2" fill="#FFFFFF" />
       </svg>
     );
   }
@@ -254,6 +434,7 @@ export const PixelItemIcon: React.FC<{ itemId: string; className?: string }> = (
   // Default crisp pixel block/gem/material
   return (
     <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+      <rect x="2" y="2" width="12" height="12" fill="#14181C" />
       <rect x="3" y="3" width="10" height="10" fill={color} />
       <rect x="4" y="4" width="8" height="3" fill={accent} />
       <rect x="5" y="9" width="3" height="2" fill={accent} opacity="0.7" />

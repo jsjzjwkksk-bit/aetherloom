@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Check, CloudSun, Copy, Send, Skull, Users, X } from 'lucide-react';
-import { pickText, UI_STRINGS, type Language } from '../../i18n/translations';
+import { localizeWorldName, pickText, UI_STRINGS, type Language } from '../../i18n/translations';
 import { DIMENSION_META } from '../../sandbox/survivalData';
 import type {
   ChatMessage,
@@ -339,7 +340,7 @@ export const EnvPanel: React.FC<EnvPanelProps> = ({
           }`}
         >
           <span>{t(UI_STRINGS.timeCycleAuto)}</span>
-          <span>{env.autoCycle ? 'ON' : 'OFF'}</span>
+          <span>{env.autoCycle ? t(UI_STRINGS.onLabel) : t(UI_STRINGS.offLabel)}</span>
         </button>
       </div>
 
@@ -389,22 +390,34 @@ export const SandboxPauseModal: React.FC<PauseModalProps> = ({
   onReturnTitle,
 }) => {
   const t = (entry: { en: string; ar: string }) => pickText(entry, lang);
-  if (!open) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t(UI_STRINGS.pause)}
-      className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/75"
-    >
-      <div className="w-full max-w-sm pixel-panel-gold p-6 space-y-5 text-center">
-        <div className="space-y-1">
-          <h2 className="font-display text-2xl font-bold text-[#FBF6EA]">{t(UI_STRINGS.pause)}</h2>
-          <p className="text-xs text-[#CFC7B6]">
-            {worldName} · <span className="font-mono-num text-[#FDE68A]">{roomCode}</span>
-          </p>
-        </div>
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t(UI_STRINGS.pause)}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
+          className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/70 backdrop-blur-[2px]"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 28 }}
+            className="w-full max-w-sm pixel-panel-gold p-6 space-y-5 text-center"
+          >
+            <div className="space-y-1">
+              <h2 className="font-display text-2xl font-bold text-[#FBF6EA]">{t(UI_STRINGS.pause)}</h2>
+              <p className="text-xs text-[#CFC7B6]">
+                {localizeWorldName(worldName, lang)} ·{' '}
+                <span className="font-mono-num text-[#FDE68A]">{roomCode}</span>
+              </p>
+            </div>
 
         <div className="space-y-2.5">
           <button
@@ -442,8 +455,10 @@ export const SandboxPauseModal: React.FC<PauseModalProps> = ({
             {t(UI_STRINGS.backToTitle)}
           </button>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 
@@ -463,18 +478,29 @@ export const SurvivalDeathModal: React.FC<SurvivalDeathModalProps> = ({
   onReturnTitle,
 }) => {
   const t = (entry: { en: string; ar: string }) => pickText(entry, lang);
-  if (!open) return null;
   const dimMeta = DIMENSION_META[dimension];
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t(UI_STRINGS.youFellTitle)}
-      data-testid="survival-death-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1A0808]/80"
-    >
-      <div className="w-full max-w-sm pixel-panel border-[#DC2626] p-6 space-y-5 text-center">
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t(UI_STRINGS.youFellTitle)}
+          data-testid="survival-death-modal"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1A0808]/80 backdrop-blur-[2px]"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.94 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+            className="w-full max-w-sm pixel-panel border-[#DC2626] p-6 space-y-5 text-center"
+          >
         <div className="flex flex-col items-center gap-2">
           <Skull className="w-10 h-10 text-[#EF4444]" aria-hidden="true" />
           <h2 className="font-display text-2xl font-bold text-[#FEE2E2]">
@@ -505,7 +531,9 @@ export const SurvivalDeathModal: React.FC<SurvivalDeathModalProps> = ({
             {t(UI_STRINGS.backToTitle)}
           </button>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

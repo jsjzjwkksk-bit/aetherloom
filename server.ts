@@ -218,9 +218,8 @@ async function bootstrapServer(): Promise<void> {
   // === Mount Vite Middleware (dev) or Built Static Dist (prod) ===
   const distDir = path.resolve(process.cwd(), 'dist');
   const hasBuiltDist = fs.existsSync(path.join(distDir, 'index.html'));
-  const isProd =
-    process.env.NODE_ENV === 'production' ||
-    (process.env.NODE_ENV !== 'development' && hasBuiltDist);
+  const forceDev = process.argv.includes('--dev') || process.env.NODE_ENV === 'development';
+  const isProd = !forceDev && (process.env.NODE_ENV === 'production' || hasBuiltDist);
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

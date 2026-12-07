@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { FlaskConical, Hammer, Search, Sparkles, X } from 'lucide-react';
 import { pickText, UI_STRINGS, type Language } from '../../i18n/translations';
 import { getElementDef } from '../../sandbox/elements';
@@ -62,10 +63,13 @@ export const CruciblePanel: React.FC<CruciblePanelProps> = ({
     });
   }, [allDiscovered, category, search]);
 
-  if (!open) return null;
-
   const defA = slotA ? getElementDef(slotA, customElements) : null;
   const defB = slotB ? getElementDef(slotB, customElements) : null;
+
+  const categoryLabel = (cat: ElementCategory) => {
+    const found = CATEGORIES.find((c) => c.id === cat);
+    return found ? t(found.label) : cat;
+  };
 
   const handleElementClick = (id: string) => {
     if (!slotA) {
@@ -89,11 +93,17 @@ export const CruciblePanel: React.FC<CruciblePanelProps> = ({
   };
 
   return (
-    <aside
-      aria-label={t(UI_STRINGS.crucibleTitle)}
-      data-testid="crucible-panel"
-      className="fixed top-20 bottom-32 start-4 z-30 w-[min(400px,calc(100vw-2rem))] flex flex-col pixel-panel-gold overflow-hidden"
-    >
+    <AnimatePresence>
+      {open && (
+        <motion.aside
+          aria-label={t(UI_STRINGS.crucibleTitle)}
+          data-testid="crucible-panel"
+          initial={{ opacity: 0, x: lang === 'ar' ? 24 : -24, scale: 0.97 }}
+          animate={{ opacity: 1, x: 0, scale: 1 }}
+          exit={{ opacity: 0, x: lang === 'ar' ? 20 : -20, scale: 0.97 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+          className="fixed top-20 bottom-32 start-4 z-30 w-[min(400px,calc(100vw-2rem))] flex flex-col pixel-panel-gold overflow-hidden"
+        >
       {/* Header */}
       <div className="px-4 py-3 border-b-2 border-[#0B0F0D] bg-[#121715] flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
@@ -283,7 +293,7 @@ export const CruciblePanel: React.FC<CruciblePanelProps> = ({
                 </button>
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-[10px] text-[#A69C8A] truncate">
-                    {el.isSynthesized ? (lang === 'ar' ? 'توليفة' : 'Unique') : el.category}
+                    {el.isSynthesized ? (lang === 'ar' ? 'توليفة مبتكرة' : 'Unique') : categoryLabel(el.category)}
                   </span>
                   <button
                     type="button"
@@ -328,6 +338,8 @@ export const CruciblePanel: React.FC<CruciblePanelProps> = ({
           </div>
         )}
       </div>
-    </aside>
+        </motion.aside>
+      )}
+    </AnimatePresence>
   );
 };

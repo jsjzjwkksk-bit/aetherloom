@@ -39,6 +39,22 @@ export function isNpcVisual(visual: string): boolean {
   return visual === 'villager' || visual === 'alchemist' || visual === 'bard';
 }
 
+function isDryLandSpot(dim: DimensionData, x: number, y: number): boolean {
+  const offsets = [
+    [0, 0],
+    [-9, 4],
+    [9, 4],
+    [0, -6],
+    [0, 8],
+  ];
+  for (const [ox, oy] of offsets) {
+    const tx = Math.floor((x + ox) / TILE_SIZE);
+    const ty = Math.floor((y + oy) / TILE_SIZE);
+    if (!isWalkableTerrain(getDimensionTerrainAt(dim, tx, ty))) return false;
+  }
+  return true;
+}
+
 /**
  * Dimension-aware peaceful creature & NPC ecosystem simulation.
  */
@@ -77,14 +93,61 @@ export function stepLivingEcosystem(
     const aquatic = isAquaticVisual(visual);
     const flying = isFlyingVisual(visual);
     const npc = isNpcVisual(visual);
+    const skittish = visual === 'deer' || visual === 'sheep' || visual === 'fox';
 
     if (c.hitFlash && c.hitFlash > 0) {
       c.hitFlash = Math.max(0, c.hitFlash - dt);
+    }
+    if (c.alertTimer && c.alertTimer > 0) {
+      c.alertTimer = Math.max(0, c.alertTimer - dt);
     }
 
     if (c.speechTimer && c.speechTimer > 0) {
       c.speechTimer = Math.max(0, c.speechTimer - dt);
       if (c.speechTimer === 0) c.speechText = undefined;
+    }
+
+    const distPlayer = Math.hypot(playerX - c.x, playerY - c.y);
+
+    // Passive skittish wildlife reacts organically when player rushes very close
+    if (skittish && distPlayer < 62 && c.mood !== 'flee') {
+      c.mood = 'flee';
+      c.alertTimer = 1.6;
+      c.aiTimer = 1.6;
+      const away = Math.atan2(c.y - playerY, c.x - playerX) + (Math.random() - 0.5) * 0.45;
+      const fleeSpeed = visual === 'fox' ? 118 : 98;
+      c.vx = Math.cos(away) * fleeSpeed;
+      c.vy = Math.sin(away) * fleeSpeed;
+      if (particles) {
+        particles.burst(c.x, c.y + 6, 4, 15, 45, '#D6D3C4', 1.8, 3.2, 0.2, 0.38);
+      }
+    }
+
+    // Smart NPC proximity reaction: wave and face the explorer or sidestep nearby monsters
+    if (npc) {
+      let nearestDanger: HostileEntity | null = null;
+      let dangerDist = 210;
+      for (let hIdx = 0; hIdx < dim.hostiles.length; hIdx += 1) {
+        const h = dim.hostiles[hIdx];
+        if (h.aiState === 'ko') continue;
+        const hd = Math.hypot(h.x - c.x, h.y - c.y);
+        if (hd < dangerDist) {
+          dangerDist = hd;
+          nearestDanger = h;
+        }
+      }
+      if (nearestDanger) {
+        const away = Math.atan2(c.y - nearestDanger.y, c.x - nearestDanger.x);
+        c.mood = 'flee';
+        c.vx = Math.cos(away) * 56;
+        c.vy = Math.sin(away) * 56;
+        c.aiTimer = Math.min(c.aiTimer, 0.4);
+      } else if (distPlayer < 115) {
+        c.mood = 'curious';
+        c.vx *= Math.exp(-8 * dt);
+        c.vy *= Math.exp(-8 * dt);
+        c.facing = Math.atan2(playerY - c.y, playerX - c.x);
+      }
     }
 
     c.aiTimer -= dt;
@@ -127,13 +190,12 @@ export function stepLivingEcosystem(
           c.vy = 0;
         }
       } else {
-        const distPlayer = Math.hypot(playerX - c.x, playerY - c.y);
-        if (npc && distPlayer < 130 && Math.random() < 0.5) {
-          c.mood = 'rest';
+        if (npc && distPlayer < 130) {
+          c.mood = 'curious';
           c.vx = 0;
           c.vy = 0;
           c.facing = Math.atan2(playerY - c.y, playerX - c.x);
-        } else if (Math.random() < 0.32) {
+        } else if (Math.random() < 0.34) {
           c.mood = 'rest';
           c.vx = 0;
           c.vy = 0;
@@ -169,9 +231,38 @@ export function stepLivingEcosystem(
       c.x = nextX;
       c.y = nextY;
     } else {
-      if (isWalkableTerrain(tile)) {
+      if (isDryLandSpot(dim, nextX, nextY)) {
         c.x = nextX;
         c.y = nextY;
+      } else if (!isDryLandSpot(dim, c.x, c.y)) {
+        // Actively steer back onto dry inland grass if loaded near a water corner
+        const dirs = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+          [1, 1],
+          [-1, 1],
+          [1, -1],
+          [-1, -1],
+        ];
+        let recovered = false;
+        for (const [dxD, dyD] of dirs) {
+          const rx = c.x + dxD * 22;
+          const ry = c.y + dyD * 22;
+          if (isDryLandSpot(dim, rx, ry)) {
+            c.x += dxD * 42 * dt;
+            c.y += dyD * 42 * dt;
+            c.vx = dxD * 34;
+            c.vy = dyD * 34;
+            recovered = true;
+            break;
+          }
+        }
+        if (!recovered && isWalkableTerrain(tile)) {
+          c.x = nextX;
+          c.y = nextY;
+        }
       } else {
         c.vx = -c.vx * 0.7;
         c.vy = -c.vy * 0.7;
@@ -181,6 +272,10 @@ export function stepLivingEcosystem(
 
     if (Math.hypot(c.vx, c.vy) > 4) {
       c.facing = Math.atan2(c.vy, c.vx);
+    }
+
+    if (particles && c.mood === 'flee' && Math.random() < dt * 8) {
+      particles.spawn(c.x, c.y + 7, -c.vx * 0.2, -8, 2.2, 0.3, '#DDD6C3', 'circle');
     }
 
     if (particles && Math.random() < dt * 2.4) {

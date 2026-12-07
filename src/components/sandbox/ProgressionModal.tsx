@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Check, Compass, Crown, X } from 'lucide-react';
 import { pickText, UI_STRINGS, type Language } from '../../i18n/translations';
 import { DIMENSION_META } from '../../sandbox/survivalData';
@@ -28,19 +29,32 @@ export const ProgressionModal: React.FC<ProgressionModalProps> = ({
   onTravelDimension,
 }) => {
   const t = (entry: { en: string; ar: string }) => pickText(entry, lang);
-  if (!open) return null;
-
   const completed = goals.filter((g) => g.completed).length;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t(UI_STRINGS.goalsTitle)}
-      data-testid="progression-modal"
-      className="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-black/75"
-    >
-      <div className="w-full max-w-3xl max-h-[86vh] flex flex-col pixel-panel-gold overflow-hidden">
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t(UI_STRINGS.goalsTitle)}
+          data-testid="progression-modal"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+          className="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-black/70 backdrop-blur-[2px]"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 12 }}
+            transition={{ type: 'spring', stiffness: 390, damping: 28 }}
+            className="w-full max-w-3xl max-h-[86vh] flex flex-col pixel-panel-gold overflow-hidden"
+          >
         {/* Header */}
         <div className="px-4 py-3 border-b-2 border-[#0B0F0D] bg-[#121715] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -179,7 +193,9 @@ export const ProgressionModal: React.FC<ProgressionModalProps> = ({
             </div>
           </section>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

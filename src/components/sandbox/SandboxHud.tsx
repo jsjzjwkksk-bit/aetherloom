@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Backpack,
   CloudSun,
@@ -18,7 +19,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { pickText, UI_STRINGS, type Language } from '../../i18n/translations';
+import { localizeWorldName, pickText, UI_STRINGS, type Language } from '../../i18n/translations';
 import { ALL_TERRAIN_TYPES, getElementDef, TERRAIN_COLORS } from '../../sandbox/elements';
 import { DIMENSION_META, getItemDef, HOTBAR_SIZE } from '../../sandbox/survivalData';
 import type {
@@ -190,7 +191,7 @@ export const SandboxHud: React.FC<SandboxHudProps> = ({
         {/* Top-Start: World Identity, Mode, Dimension & Room Metadata */}
         <div className="pointer-events-auto px-3.5 py-2 pixel-panel max-w-[52vw] sm:max-w-md">
           <div className="flex items-center gap-2 text-sm font-bold text-[#FBF6EA] truncate">
-            <span className="truncate font-display">{hud.worldName}</span>
+            <span className="truncate font-display">{localizeWorldName(hud.worldName, lang)}</span>
             <span aria-hidden="true" className="text-[#D4A455]/60">·</span>
             <span
               className="text-xs font-extrabold whitespace-nowrap"
@@ -207,7 +208,7 @@ export const SandboxHud: React.FC<SandboxHudProps> = ({
             <span>{t(BIOME_LABEL[hud.biome])}</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono-num text-[#CCFBF1]">
-              {hud.roomCode} ({hud.remotePlayers.length + 1})
+              {lang === 'ar' ? `غرفة ${hud.roomCode}` : hud.roomCode} ({hud.remotePlayers.length + 1})
             </span>
           </div>
         </div>
@@ -397,17 +398,28 @@ export const SandboxHud: React.FC<SandboxHudProps> = ({
         </div>
       )}
 
-      {/* Live Toast Banner */}
-      {hud.toast && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
-          <div
-            className="px-4 py-2 pixel-panel text-xs sm:text-sm font-extrabold text-[#FBF6EA] whitespace-nowrap"
-            style={{ borderColor: hud.toast.accent }}
+      {/* Live Toast Banner with smooth spring pop (offsets cleanly below Boss Bar when active!) */}
+      <AnimatePresence>
+        {hud.toast && (
+          <motion.div
+            key={hud.toast.id}
+            initial={{ opacity: 0, y: -12, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+            className={`fixed left-1/2 -translate-x-1/2 z-30 pointer-events-none ${
+              hud.activeBoss ? 'top-[148px]' : 'top-20'
+            }`}
           >
-            {hud.toast.text}
-          </div>
-        </div>
-      )}
+            <div
+              className="px-4 py-2 pixel-panel text-xs sm:text-sm font-extrabold text-[#FBF6EA] whitespace-nowrap"
+              style={{ borderColor: hud.toast.accent }}
+            >
+              {hud.toast.text}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* BOTTOM PERIMETER: Survival Hotbar+Vitals OR Creative Worldbuilder Dock + Minimap */}
       <div className="flex items-end justify-between gap-3">
@@ -643,7 +655,7 @@ export const SandboxHud: React.FC<SandboxHudProps> = ({
             {/* Primary 6-Tool Dock */}
             <div
               role="toolbar"
-              aria-label="Worldbuilder tools"
+              aria-label={lang === 'ar' ? 'أدوات البناء' : 'Worldbuilder tools'}
               data-testid="creative-toolbar"
               className="pointer-events-auto flex items-center gap-1 p-1.5 pixel-panel-gold"
             >
@@ -680,17 +692,23 @@ export const SandboxHud: React.FC<SandboxHudProps> = ({
           </div>
         )}
 
-        {/* Bottom-End: Interactive World Minimap */}
+        {/* Bottom-End: Circular Brass Compass World Minimap */}
         <div className="pointer-events-auto hidden md:flex flex-col items-end gap-1 shrink-0">
           {showMinimap ? (
-            <div className="p-1.5 pixel-panel-gold">
+            <div className="relative p-1.5 rounded-full bg-gradient-to-b from-[#2A2216] to-[#121714] border-2 border-[#C89444] shadow-[0_8px_24px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(254,240,138,0.3)]">
+              <span
+                aria-hidden="true"
+                className="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full bg-[#161C19] border border-[#C89444] text-[9px] font-extrabold text-[#FDE68A] leading-tight"
+              >
+                {lang === 'ar' ? 'ش' : 'N'}
+              </span>
               <canvas
                 ref={minimapRef}
                 width={136}
                 height={136}
                 onClick={handleMinimapClick}
                 title={lang === 'ar' ? 'انقر للانتقال السريع' : 'Click to travel anywhere'}
-                className="block w-[136px] h-[136px] cursor-pointer"
+                className="block w-[132px] h-[132px] rounded-full cursor-pointer"
               />
             </div>
           ) : (

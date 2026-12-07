@@ -42,60 +42,73 @@
     0 0 2px rgba(10, 14, 12, 0.98);
 }
 
-/* Pixel-Craft Atelier Beveled Surfaces (solid high-contrast, zero blur) */
+/* Tactile Fantasy-Atelier Beveled Surfaces */
 .pixel-panel {
-  background-color: #161C19;
-  border: 2px solid #0B0F0D;
+  background: linear-gradient(180deg, #1A221E 0%, #131916 100%);
+  border: 1.5px solid #2D3932;
   box-shadow:
-    inset 0 2px 0 rgba(242, 206, 134, 0.22),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
-    0 4px 0 rgba(8, 11, 9, 0.88);
-  border-radius: 3px;
+    inset 0 1px 0 rgba(242, 206, 134, 0.2),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.42),
+    0 8px 22px rgba(6, 10, 8, 0.56);
+  border-radius: 8px;
 }
 
 .pixel-panel-gold {
-  background-color: #181E1B;
-  border: 2px solid #C89444;
+  background: linear-gradient(180deg, #1C2420 0%, #141A17 100%);
+  border: 1.5px solid #C89444;
   box-shadow:
-    inset 0 2px 0 rgba(254, 240, 138, 0.24),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.55),
-    0 4px 0 #0A0D0B;
-  border-radius: 3px;
+    inset 0 1px 0 rgba(254, 240, 138, 0.28),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.5),
+    0 10px 28px rgba(6, 10, 8, 0.66);
+  border-radius: 10px;
 }
 
 .pixel-slot {
-  background-color: #101513;
-  border: 2px solid #2C3630;
+  background: linear-gradient(180deg, #0E1311 0%, #141A17 100%);
+  border: 1.5px solid #2A352F;
   box-shadow:
-    inset 2px 2px 0 rgba(0, 0, 0, 0.58),
-    inset -1px -1px 0 rgba(255, 235, 190, 0.08);
-  border-radius: 2px;
+    inset 0 2px 4px rgba(0, 0, 0, 0.62),
+    inset 0 -1px 0 rgba(255, 235, 190, 0.08);
+  border-radius: 6px;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 110ms ease;
+}
+
+.pixel-slot:hover {
+  border-color: rgba(212, 164, 85, 0.72);
 }
 
 .pixel-slot-active {
-  background-color: #292115;
-  border: 2px solid #FDE047;
+  background: linear-gradient(180deg, #322717 0%, #241C11 100%);
+  border: 1.5px solid #FDE047;
   box-shadow:
-    inset 0 0 0 1px rgba(253, 224, 71, 0.45),
-    0 0 12px rgba(212, 138, 43, 0.35);
-  border-radius: 2px;
+    inset 0 0 0 1px rgba(253, 224, 71, 0.4),
+    0 0 14px rgba(212, 138, 43, 0.36);
+  border-radius: 6px;
 }
 
 .pixel-btn {
-  border: 2px solid #0B0F0D;
+  border: 1.5px solid rgba(10, 14, 12, 0.85);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.38),
-    0 3px 0 #090C0A;
-  border-radius: 3px;
-  transition: transform 80ms ease, background-color 120ms ease, border-color 120ms ease;
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.36),
+    0 3px 8px rgba(6, 10, 8, 0.42);
+  border-radius: 7px;
+  transition: transform 90ms ease, background-color 130ms ease, border-color 130ms ease, box-shadow 130ms ease;
 }
 
-.pixel-btn:active {
-  transform: translateY(2px);
+.pixel-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
   box-shadow:
-    inset 0 2px 0 rgba(0, 0, 0, 0.3),
-    0 1px 0 #090C0A;
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.32),
+    0 5px 12px rgba(6, 10, 8, 0.5);
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.32),
+    0 1px 2px rgba(6, 10, 8, 0.4);
 }
 
 .sandbox-scroll::-webkit-scrollbar {

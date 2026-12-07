@@ -1,6 +1,7 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { Compass, Globe, Hammer, Map, Swords, Users, Volume2, VolumeX } from 'lucide-react';
-import { pickText, UI_STRINGS, type Language } from '../../i18n/translations';
+import { localizeWorldName, pickText, UI_STRINGS, type Language } from '../../i18n/translations';
 
 interface AetherTitleScreenProps {
   lang: Language;
@@ -33,12 +34,12 @@ export const AetherTitleScreen: React.FC<AetherTitleScreenProps> = ({
 
   return (
     <div className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-5 sm:p-8">
-      {/* Directional scrim keeping the live living world visible */}
+      {/* Directional scrim keeping the live living world brightly visible */}
       <div
         className={`fixed inset-0 -z-10 pointer-events-none ${
           lang === 'ar'
-            ? 'bg-gradient-to-l from-[#0E1311]/92 via-[#0E1311]/55 to-transparent'
-            : 'bg-gradient-to-r from-[#0E1311]/92 via-[#0E1311]/55 to-transparent'
+            ? 'bg-gradient-to-l from-[#0E1311]/82 via-[#0E1311]/38 to-transparent'
+            : 'bg-gradient-to-r from-[#0E1311]/82 via-[#0E1311]/38 to-transparent'
         }`}
       />
 
@@ -75,7 +76,12 @@ export const AetherTitleScreen: React.FC<AetherTitleScreenProps> = ({
       </div>
 
       {/* Main Focal Lockup */}
-      <div className="my-auto max-w-xl space-y-6">
+      <motion.div
+        initial={{ opacity: 0.92, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: 'easeOut' }}
+        className="my-auto max-w-xl space-y-6"
+      >
         {/* Custom Pixel-Craft Crest & Active Realm Info */}
         <div className="flex items-center gap-3">
           <svg
@@ -93,13 +99,16 @@ export const AetherTitleScreen: React.FC<AetherTitleScreenProps> = ({
             <rect x="10" y="9" width="4" height="4" fill="#FEF08A" />
           </svg>
           <div className="text-xs font-bold text-[#D4A455] tracking-wide">
-            {t(UI_STRINGS.appSubtitle)} · <span className="text-[#F5EFE2]">{worldName}</span> ·{' '}
-            <span className="font-mono-num text-[#FDE68A]">{roomCode}</span>
+            {t(UI_STRINGS.appSubtitle)} ·{' '}
+            <span className="text-[#F5EFE2]">{localizeWorldName(worldName, lang)}</span> ·{' '}
+            <span className="font-mono-num text-[#FDE68A]">
+              {lang === 'ar' ? `غرفة ${roomCode}` : roomCode}
+            </span>
           </div>
         </div>
 
         <div className="space-y-3">
-          <h1 className="font-display text-4xl sm:text-6xl font-bold text-[#FBF6EA] tracking-tight leading-[1.06] hud-text-shadow">
+          <h1 className="font-display text-4xl sm:text-6xl font-bold text-[#FBF6EA] tracking-tight leading-[1.08] hud-text-shadow">
             {t(UI_STRINGS.appName)}
           </h1>
           <p className="text-sm sm:text-base text-[#DDD5C4] leading-relaxed max-w-lg hud-text-shadow">
@@ -107,58 +116,62 @@ export const AetherTitleScreen: React.FC<AetherTitleScreenProps> = ({
           </p>
         </div>
 
-        {/* Distinct Mode CTAs: Survival vs Creative */}
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          <button
-            type="button"
-            data-start="true"
-            data-testid="start-survival-btn"
-            onClick={(e) => {
-              e.currentTarget.blur();
-              onPlaySurvival();
-            }}
-            className="pointer-events-auto inline-flex items-center gap-2.5 px-6 py-3.5 pixel-btn bg-[#D48A2B] hover:bg-[#E59E3E] text-[#121614] font-extrabold text-base cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Compass className="w-5 h-5" aria-hidden="true" />
-            <span>{t(UI_STRINGS.playSurvival)}</span>
-          </button>
+        {/* Clean Balanced 2-Row Mode & Utility Actions (zero awkward single-button wrap!) */}
+        <div className="space-y-2.5 pt-1 max-w-md">
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              data-start="true"
+              data-testid="start-survival-btn"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onPlaySurvival();
+              }}
+              className="pointer-events-auto inline-flex items-center justify-center gap-2.5 px-5 py-3.5 pixel-btn bg-[#D48A2B] hover:bg-[#E59E3E] text-[#121614] font-extrabold text-base cursor-pointer whitespace-nowrap"
+            >
+              <Compass className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span>{t(UI_STRINGS.playSurvival)}</span>
+            </button>
 
-          <button
-            type="button"
-            data-testid="start-creative-btn"
-            onClick={(e) => {
-              e.currentTarget.blur();
-              onPlayCreative();
-            }}
-            className="pointer-events-auto inline-flex items-center gap-2 px-5 py-3.5 pixel-btn bg-[#1A4D49] hover:bg-[#22635E] text-[#CCFBF1] font-extrabold text-sm cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Hammer className="w-4 h-4 text-[#5EEAD4]" aria-hidden="true" />
-            <span>{t(UI_STRINGS.playCreative)}</span>
-          </button>
+            <button
+              type="button"
+              data-testid="start-creative-btn"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onPlayCreative();
+              }}
+              className="pointer-events-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 pixel-btn bg-[#1A4D49] hover:bg-[#22635E] text-[#CCFBF1] font-extrabold text-sm cursor-pointer whitespace-nowrap"
+            >
+              <Hammer className="w-4 h-4 text-[#5EEAD4] shrink-0" aria-hidden="true" />
+              <span>{t(UI_STRINGS.playCreative)}</span>
+            </button>
+          </div>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.currentTarget.blur();
-              onOpenWorlds();
-            }}
-            className="pointer-events-auto inline-flex items-center gap-2 px-4 py-3.5 pixel-btn bg-[#1A221E] hover:bg-[#242F2A] text-[#F5EFE2] font-bold text-sm cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Map className="w-4 h-4 text-[#D4A455]" aria-hidden="true" />
-            <span>{t(UI_STRINGS.worldsHub)}</span>
-          </button>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onOpenWorlds();
+              }}
+              className="pointer-events-auto inline-flex items-center justify-center gap-2 px-4 py-3 pixel-btn bg-[#1A221E] hover:bg-[#242F2A] text-[#F5EFE2] font-bold text-sm cursor-pointer whitespace-nowrap"
+            >
+              <Map className="w-4 h-4 text-[#D4A455] shrink-0" aria-hidden="true" />
+              <span>{t(UI_STRINGS.worldsHub)}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.currentTarget.blur();
-              onOpenJoinRoom();
-            }}
-            className="pointer-events-auto inline-flex items-center gap-2 px-4 py-3.5 pixel-btn bg-[#1A221E] hover:bg-[#242F2A] text-[#CCFBF1] font-bold text-sm cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Users className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
-            <span>{t(UI_STRINGS.joinRoom)}</span>
-          </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onOpenJoinRoom();
+              }}
+              className="pointer-events-auto inline-flex items-center justify-center gap-2 px-4 py-3 pixel-btn bg-[#1A221E] hover:bg-[#242F2A] text-[#CCFBF1] font-bold text-sm cursor-pointer whitespace-nowrap"
+            >
+              <Users className="w-4 h-4 text-[#2DD4BF] shrink-0" aria-hidden="true" />
+              <span>{t(UI_STRINGS.joinRoom)}</span>
+            </button>
+          </div>
         </div>
 
         {/* Preserved Classic Arena Mode Link */}
@@ -175,7 +188,7 @@ export const AetherTitleScreen: React.FC<AetherTitleScreenProps> = ({
             <span>{t(UI_STRINGS.classicArena)}</span>
           </button>
         </div>
-      </div>
+      </motion.div>
 
       {/* Flat borderless bottom control hint */}
       <div className="text-center">

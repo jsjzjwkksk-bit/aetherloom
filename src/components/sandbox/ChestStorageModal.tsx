@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowDownToLine, Archive, Package, X } from 'lucide-react';
 import { pickText, type Language } from '../../i18n/translations';
 import { getItemDef } from '../../sandbox/survivalData';
@@ -37,23 +38,33 @@ export const ChestStorageModal: React.FC<ChestStorageModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
-
   const isAr = lang === 'ar';
   const inspected = hoveredItemId ? getItemDef(hoveredItemId) : undefined;
   const usedSlots = chestStorage.filter((s) => s && s.count > 0).length;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={isAr ? 'صندوق التخزين' : 'Storage Chest'}
-      className="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-[2px]"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col pixel-panel-gold overflow-hidden">
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isAr ? 'صندوق التخزين' : 'Storage Chest'}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-black/70 backdrop-blur-[2px]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 12 }}
+            transition={{ type: 'spring', stiffness: 390, damping: 28 }}
+            className="w-full max-w-3xl max-h-[88vh] flex flex-col pixel-panel-gold overflow-hidden"
+          >
         {/* Header */}
         <div className="px-4 py-3 border-b-2 border-[#0B0F0D] bg-[#121715] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -196,7 +207,9 @@ export const ChestStorageModal: React.FC<ChestStorageModalProps> = ({
             )}
           </div>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

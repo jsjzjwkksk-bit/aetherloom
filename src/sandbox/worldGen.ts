@@ -883,23 +883,23 @@ export function generateOpenWorld(options: {
   };
 
   // Starter cozy hub around spawn + immediate Survival resources & Cavern Entrance
-  pushObj('campfire', cx - 2, cy - 1, 1, true);
-  pushObj('cottage', cx - 3, cy - 3, 1.05, true);
-  pushObj('lantern', cx + 2, cy - 2, 1, true);
-  pushObj('windmill', cx + 3, cy - 4, 1.05, true);
-  pushObj('well', cx - 2, cy + 3, 1, true);
+  pushObj('campfire', cx - 1, cy + 2, 1, true);
+  pushObj('cottage', cx - 4, cy - 3, 1.05, true);
+  pushObj('lantern', cx + 1, cy - 2, 1, true);
+  pushObj('windmill', cx + 5, cy - 4, 1.05, true);
+  pushObj('well', cx - 3, cy + 3, 1, true);
   pushObj('flower', cx + 1, cy + 2, 1, true);
   pushObj('palm', cx + 9, cy - 2, 1, true);
-  pushObj('tree', cx - 5, cy + 1, 1.05, true);
-  pushObj('tree', cx - 4, cy + 4, 1.0, true);
-  pushObj('tree', cx + 4, cy + 3, 1.0, true);
+  pushObj('tree', cx - 6, cy + 2, 1.08, true);
+  pushObj('tree', cx - 4, cy + 5, 1.02, true);
+  pushObj('tree', cx + 4, cy + 3, 1.05, true);
   pushObj('coal_vein', cx + 3, cy + 1, 1, false);
   pushObj('iron_vein', cx + 4, cy - 1, 1, false);
-  pushObj('berry_bush', cx - 5, cy - 2, 1, true);
+  pushObj('berry_bush', cx - 6, cy - 2, 1, true);
   pushObj('berry_bush', cx + 5, cy + 1, 1, true);
-  pushObj('chest', cx - 4, cy - 1, 1, false);
-  // Dormant ancient Cavern Gate (lit=false in survival until ignited with gathered resources, or craft a new one!)
-  pushObj('cavern_portal', cx, cy - 5, 1.1, options.mode === 'creative');
+  pushObj('chest', cx - 6, cy, 1, false);
+  // Dormant ancient Cavern Gate set in its own north-east stone clearing (zero roof overlap!)
+  pushObj('cavern_portal', cx + 2, cy - 5, 1.1, options.mode === 'creative');
 
   // Starter friendly NPCs + rich Overworld wildlife near spawn
   pushCreature('villager', cx - 1, cy - 2);

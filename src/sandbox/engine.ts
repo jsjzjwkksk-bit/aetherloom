@@ -182,9 +182,17 @@ export class AetherloomEngine {
     elapsed: number;
     required: number;
     label: string;
+    hitPulse: number;
+    strikeTimer: number;
+    strikeAngle: number;
+    materialKind: 'wood' | 'stone' | 'ore' | 'foliage' | 'crystal';
   } | null = null;
   private attackSwingTimer = 0;
   private attackCooldown = 0;
+  private eatAnimTimer = 0;
+  private eatItemId: string | null = null;
+  private footstepAcc = 0;
+  private ambientParticleAcc = 0;
   private hitstopTimer = 0;
   private shakeTrauma = 0;
   private invulnTimer = 0;
@@ -770,15 +778,28 @@ export class AetherloomEngine {
     this.hp = Math.min(this.maxHp, this.hp + hpGain);
     slot.count -= 1;
     if (slot.count <= 0) this.inventory[index] = null;
+
+    // Trigger live eating animation (food sprite lifts to mouth + crumbs + warm heal ring!)
+    this.eatAnimTimer = 0.65;
+    this.eatItemId = def.id;
     this.audio.playPickup(3);
-    this.particles.burst(this.playerX, this.playerY, 10, 18, 70, '#4ADE80', 2.5, 4.5, 0.25, 0.5);
-    this.floaters.spawn(
-      this.playerX,
-      this.playerY - 22,
-      hpGain > 0 ? `+${hpGain} HP` : `+${hGain} Food`,
-      '#4ADE80',
-      1.0,
-    );
+    this.particles.burst(this.playerX, this.playerY - 12, 8, 22, 68, def.accentColor, 2.2, 4.0, 0.24, 0.48, 'shard', 140);
+    this.particles.spawn(this.playerX, this.playerY - 4, 0, 0, 12, 0.45, '#4ADE80', 'ring');
+    this.particles.burst(this.playerX, this.playerY - 6, 7, 16, 56, '#4ADE80', 2.0, 3.8, 0.25, 0.52);
+
+    const healText =
+      hpGain > 0 && hGain > 0
+        ? this.lang === 'ar'
+          ? `+${hpGain} صحة · +${hGain} طعام`
+          : `+${hpGain} HP · +${hGain} Food`
+        : hpGain > 0
+          ? this.lang === 'ar'
+            ? `+${hpGain} صحة`
+            : `+${hpGain} HP`
+          : this.lang === 'ar'
+            ? `+${hGain} طعام`
+            : `+${hGain} Food`;
+    this.floaters.spawn(this.playerX, this.playerY - 26, healText, '#4ADE80', 1.0);
     this.pushHud();
     return true;
   }
@@ -991,7 +1012,13 @@ export class AetherloomEngine {
       this.xp -= needed;
       this.level += 1;
       this.hp = Math.min(this.maxHp, this.hp + 4);
-      this.floaters.spawn(this.playerX, this.playerY - 34, `LV ${this.level}!`, '#FDE047', 1.2);
+      this.floaters.spawn(
+        this.playerX,
+        this.playerY - 34,
+        this.lang === 'ar' ? `مستوى ${this.level}!` : `LV ${this.level}!`,
+        '#FDE047',
+        1.2,
+      );
       this.audio.playDiscovery();
     }
   }
@@ -1143,18 +1170,87 @@ export class AetherloomEngine {
     }
   }
 
+  private pickSmartNpcDialogue(visual: string): string {
+    const dim = getDimensionData(this.world, this.activeDimension);
+    const nearbyHostile = dim.hostiles.some(
+      (h) => h.aiState !== 'ko' && Math.hypot(h.x - this.playerX, h.y - this.playerY) < 280,
+    );
+    const isAr = this.lang === 'ar';
+
+    if (this.world.mode === 'survival') {
+      if (nearbyHostile) {
+        return isAr
+          ? 'احذر! هناك وحوش قريبة، جهّز سيفك أو قوسك!'
+          : 'Watch out! Hostiles are prowling nearby — ready your weapon!';
+      }
+      if (this.hp <= this.maxHp * 0.55) {
+        return isAr
+          ? 'تبدو متعباً! اضغط F لتناول التوت أو الخبز واستعادة صحتك.'
+          : 'You look hurt! Press F to eat berries or bread and recover.';
+      }
+      if (this.hunger <= 8) {
+        return isAr
+          ? 'الجوع يضعفك! اقطف التوت البري أو اشوِ اللحم في الفرن.'
+          : 'You are getting hungry! Gather wild berries or cook meat in a furnace.';
+      }
+      if (this.activeDimension === 'cavern') {
+        return isAr
+          ? 'هنا في الكهوف تجد الحديد والذهب والكريستال — أضئ طريقك بالمشاعل!'
+          : 'Deep Caverns hold rich iron, gold, and crystal — light your path with torches!';
+      }
+      if (this.activeDimension === 'hell') {
+        return isAr
+          ? 'أرض الحمم خطيرة! اصنع دروع الكريستال قبل مواجهة سيد الرماد.'
+          : 'The Infernal Ashlands are fierce! Forge Crystal armor before challenging the Overlord.';
+      }
+      if (!this.hasPlacedWorkbench && this.npcHintCursor % 2 === 0) {
+        return isAr
+          ? 'اقطع الأشجار واضغط I لصنع طاولة الصنع — ستفتح لك الأسلحة والدروع!'
+          : 'Chop timber and press I to craft a Workbench — it unlocks better gear and armor!';
+      }
+      if (
+        (countItemInInventory(this.inventory, 'iron_ore') > 0 ||
+          countItemInInventory(this.inventory, 'gold_ore') > 0) &&
+        !this.hasPlacedFurnace
+      ) {
+        return isAr
+          ? 'معك خامات معدنية! اصنع فرن الصهر لتحويلها إلى سبائك قوية.'
+          : 'You have raw ore! Craft a Stone Furnace to smelt it into strong ingots.';
+      }
+      if (!this.visitedDimensions.has('cavern') && this.npcHintCursor % 3 === 1) {
+        return isAr
+          ? 'اجمع الحجر والفحم لتشغيل بوابة الكهوف الزرقاء شمال القرية!'
+          : 'Gather stone and coal to ignite the ancient Cavern Gate north of the village!';
+      }
+    }
+
+    if (visual === 'alchemist') {
+      return isAr
+        ? 'جرّب بوتقة الدمج (زر C) لمزج العناصر واكتشاف عجائب جديدة!'
+        : 'Try the Alchemy Crucible (key C) to fuse elements and uncover new wonders!';
+    }
+    if (visual === 'bard') {
+      return isAr
+        ? 'يُقال إن في أعماق هذا العالم ٦ معالم سرية تنتظر من يكتشفها!'
+        : 'Legends say 6 hidden landmarks await discovery across these lands!';
+    }
+
+    const hints = UI_STRINGS.npcHints;
+    return pickText(hints[this.npcHintCursor % hints.length], this.lang);
+  }
+
   private tryInteractAt(wx: number, wy: number): boolean {
-    // 1. Friendly NPC hint
-    const npc = findNearestCreature(this.world, wx, wy, 44, this.activeDimension);
+    // 1. Smart Context-Aware Friendly NPC dialogue
+    const npc = findNearestCreature(this.world, wx, wy, 48, this.activeDimension);
     if (npc) {
       const def = getElementDef(npc.elementId, this.world.customElements);
-      if (def && isNpcVisual(def.visual) && Math.hypot(npc.x - this.playerX, npc.y - this.playerY) <= 135) {
-        const hints = UI_STRINGS.npcHints;
-        const chosen = hints[this.npcHintCursor % hints.length];
+      if (def && isNpcVisual(def.visual) && Math.hypot(npc.x - this.playerX, npc.y - this.playerY) <= 145) {
+        npc.facing = Math.atan2(this.playerY - npc.y, this.playerX - npc.x);
+        npc.mood = 'curious';
+        npc.speechText = this.pickSmartNpcDialogue(def.visual);
+        npc.speechTimer = 5.2;
         this.npcHintCursor += 1;
-        npc.speechText = pickText(chosen, this.lang);
-        npc.speechTimer = 4.6;
-        this.particles.burst(npc.x, npc.y - 10, 8, 18, 60, '#FDE68A');
+        this.particles.burst(npc.x, npc.y - 12, 8, 18, 60, '#FDE68A');
         this.audio.playPickup(2);
         return true;
       }
@@ -1448,6 +1544,13 @@ export class AetherloomEngine {
         if (def && !isNpcVisual(def.visual)) {
           cr.hp = (cr.hp ?? 14) - stats.damage;
           cr.hitFlash = 0.16;
+          // Startle animal into fleeing away when struck!
+          cr.mood = 'flee';
+          cr.alertTimer = 2.4;
+          cr.aiTimer = 2.2;
+          const fleeA = Math.atan2(cr.y - this.playerY, cr.x - this.playerX);
+          cr.vx = Math.cos(fleeA) * 125;
+          cr.vy = Math.sin(fleeA) * 125;
           this.floaters.spawn(cr.x, cr.y - 16, `-${stats.damage}`, '#FCA5A5', 0.95);
           this.particles.burst(cr.x, cr.y, 8, 25, 85, '#FCA5A5');
           this.audio.playErase();
@@ -1537,6 +1640,52 @@ export class AetherloomEngine {
     }
   }
 
+  private classifyMiningMaterial(
+    visual: string,
+    elementId: string,
+  ): 'wood' | 'stone' | 'ore' | 'foliage' | 'crystal' {
+    if (visual === 'tree' || visual === 'pine' || visual === 'palm' || visual === 'world_tree' || visual === 'workbench' || visual === 'chest' || elementId === 'wood_wall') {
+      return 'wood';
+    }
+    if (visual === 'crystal' || elementId === 'crystal_vein' || elementId === 'aetherium_vein') {
+      return 'crystal';
+    }
+    if (visual === 'ore_vein') return 'ore';
+    if (visual === 'berry_bush' || visual === 'flower' || visual === 'crop' || visual === 'mushroom') {
+      return 'foliage';
+    }
+    return 'stone';
+  }
+
+  private spawnMiningHitDebris(
+    x: number,
+    y: number,
+    strikeAngle: number,
+    material: 'wood' | 'stone' | 'ore' | 'foliage' | 'crystal',
+    baseColor: string,
+    accentColor: string,
+    isFinalShatter: boolean,
+  ): void {
+    const sprayDir = strikeAngle + Math.PI;
+    const count = isFinalShatter ? 14 : 5;
+    if (material === 'wood') {
+      this.particles.directionalBurst(x, y - 4, sprayDir, 1.5, count, 45, isFinalShatter ? 145 : 95, '#A46A3E', 'shard', 180);
+      this.particles.directionalBurst(x, y - 14, sprayDir, 1.9, isFinalShatter ? 9 : 3, 28, 82, baseColor, 'leaf', 45);
+    } else if (material === 'ore' || material === 'crystal') {
+      this.particles.directionalBurst(x, y - 2, sprayDir, 1.4, count, 55, isFinalShatter ? 160 : 105, '#94A3B8', 'shard', 200);
+      this.particles.directionalBurst(x, y - 4, sprayDir, 1.8, isFinalShatter ? 10 : 4, 60, isFinalShatter ? 175 : 115, accentColor, 'spark', 40);
+    } else if (material === 'foliage') {
+      this.particles.directionalBurst(x, y - 4, sprayDir, 2.0, count, 30, 88, baseColor, 'leaf', 50);
+      this.particles.directionalBurst(x, y - 4, sprayDir, 1.6, isFinalShatter ? 6 : 2, 35, 85, accentColor, 'circle', 90);
+    } else {
+      this.particles.directionalBurst(x, y - 2, sprayDir, 1.5, count, 48, isFinalShatter ? 150 : 98, '#94A3B8', 'shard', 210);
+      this.particles.directionalBurst(x, y - 2, sprayDir, 1.5, isFinalShatter ? 6 : 2, 42, 100, '#CBD5E1', 'spark', 60);
+    }
+    if (isFinalShatter) {
+      this.particles.spawn(x, y - 2, 0, 0, 14, 0.34, accentColor, 'ring');
+    }
+  }
+
   private stepSurvivalMining(dt: number): void {
     if (!this.pointerDown || this.world.mode !== 'survival' || this.isDead || this.paused) {
       this.miningState = null;
@@ -1544,21 +1693,22 @@ export class AetherloomEngine {
     }
 
     const dimMining = getDimensionData(this.world, this.activeDimension);
-    // Prefer non-cottage furniture when mining inside a cottage so players don't break their house while removing a chest
+    // Generous hitbox (including tree canopies!) preferring non-cottage objects first
     let obj: WorldObject | null = null;
-    let bestMineD = 42;
+    let bestMineD = 54;
     for (let i = 0; i < dimMining.objects.length; i += 1) {
       const candidate = dimMining.objects[i];
       if (candidate.elementId === 'cottage') continue;
-      const d = Math.hypot(candidate.x - this.hoverWx, candidate.y - this.hoverWy);
+      const dBase = Math.hypot(candidate.x - this.hoverWx, candidate.y - this.hoverWy);
+      const dCanopy = Math.hypot(candidate.x - this.hoverWx, candidate.y - 16 - this.hoverWy);
+      const d = Math.min(dBase, dCanopy);
       if (d < bestMineD) {
         bestMineD = d;
         obj = candidate;
       }
     }
     if (!obj) {
-      const fallback = findNearestObject(this.world, this.hoverWx, this.hoverWy, 42, this.activeDimension);
-      // Only mine a cottage when player is standing outside its interior
+      const fallback = findNearestObject(this.world, this.hoverWx, this.hoverWy, 48, this.activeDimension);
       if (
         fallback &&
         (fallback.elementId !== 'cottage' ||
@@ -1579,7 +1729,7 @@ export class AetherloomEngine {
     }
 
     const dist = Math.hypot(obj.x - this.playerX, obj.y - this.playerY);
-    if (dist > 130) {
+    if (dist > 142) {
       this.miningState = null;
       return;
     }
@@ -1591,8 +1741,9 @@ export class AetherloomEngine {
     if (minTier > 0 && toolStats.tier < minTier) {
       if (this.tierWarnCooldown <= 0) {
         this.tierWarnCooldown = 1.6;
+        const tierLabel = this.lang === 'ar' ? `المستوى ${minTier}+` : `Tier ${minTier}+`;
         this.showToast(
-          `${pickText(UI_STRINGS.needBetterPickMsg, this.lang)} (Tier ${minTier}+)`,
+          `${pickText(UI_STRINGS.needBetterPickMsg, this.lang)} (${tierLabel})`,
           '#FB923C',
         );
       }
@@ -1602,8 +1753,10 @@ export class AetherloomEngine {
 
     const baseHardness = def.hardness ?? 1.4;
     const preferredMatch = def.preferredTool && toolStats.kind === def.preferredTool;
-    const effectiveSpeed = preferredMatch ? toolStats.miningPower * 1.4 : Math.max(0.9, toolStats.miningPower * 0.7);
-    const required = Math.max(0.28, baseHardness / effectiveSpeed);
+    const effectiveSpeed = preferredMatch ? toolStats.miningPower * 1.45 : Math.max(0.95, toolStats.miningPower * 0.72);
+    const required = Math.max(0.32, baseHardness / effectiveSpeed);
+    const strikeAngle = Math.atan2(obj.y - this.playerY, obj.x - this.playerX);
+    const materialKind = this.classifyMiningMaterial(def.visual, obj.elementId);
 
     if (!this.miningState || this.miningState.targetId !== obj.id) {
       this.miningState = {
@@ -1613,26 +1766,30 @@ export class AetherloomEngine {
         elapsed: 0,
         required,
         label: pickText(def.name, this.lang),
+        hitPulse: 1,
+        strikeTimer: 0,
+        strikeAngle,
+        materialKind,
       };
-    }
-
-    this.playerFacing = Math.atan2(obj.y - this.playerY, obj.x - this.playerX);
-    this.miningState.elapsed += dt;
-    if (this.attackSwingTimer <= 0) {
       this.attackSwingTimer = 0.22;
+      this.spawnMiningHitDebris(obj.x, obj.y, strikeAngle, materialKind, def.color, def.accentColor, false);
+      this.audio.playPlace();
     }
 
-    if (Math.random() < dt * 11) {
-      this.particles.spawn(
-        obj.x + (Math.random() - 0.5) * 16,
-        obj.y + (Math.random() - 0.5) * 14,
-        (Math.random() - 0.5) * 55,
-        -25 - Math.random() * 35,
-        2.5,
-        0.35,
-        def.accentColor,
-        'circle',
-      );
+    this.playerFacing = strikeAngle;
+    this.miningState.strikeAngle = strikeAngle;
+    this.miningState.elapsed += dt;
+    this.miningState.hitPulse = Math.max(0, this.miningState.hitPulse - dt * 5.2);
+    this.miningState.strikeTimer += dt;
+
+    // Rhythmic tactile strike impacts every 0.23s!
+    if (this.miningState.strikeTimer >= 0.23) {
+      this.miningState.strikeTimer -= 0.23;
+      this.miningState.hitPulse = 1;
+      this.attackSwingTimer = 0.22;
+      this.shakeTrauma = Math.min(0.42, this.shakeTrauma + 0.08);
+      this.spawnMiningHitDebris(obj.x, obj.y, strikeAngle, materialKind, def.color, def.accentColor, false);
+      this.audio.playPlace();
     }
 
     if (this.miningState.elapsed >= this.miningState.required) {
@@ -1643,7 +1800,9 @@ export class AetherloomEngine {
         this.net.sendRemoveObject(obj.id, this.activeDimension);
         const drops = getHarvestDropsForObject(obj.elementId);
         this.spawnItemDrops(obj.x, obj.y, drops);
-        this.particles.burst(obj.x, obj.y, 14, 28, 105, def.accentColor, 2.5, 5, 0.25, 0.5);
+        this.spawnMiningHitDebris(obj.x, obj.y, strikeAngle, materialKind, def.color, def.accentColor, true);
+        this.hitstopTimer = 0.036;
+        this.shakeTrauma = Math.min(1, this.shakeTrauma + 0.24);
         this.audio.playErase();
         this.consumeHeldDurability(1);
         this.gainXp(3);
@@ -1950,13 +2109,10 @@ export class AetherloomEngine {
       return;
     }
 
-    if (e.code === 'Escape') {
-      this.setPaused(!this.paused);
-      return;
-    }
     if (this.paused || this.isDead) return;
 
     this.keys.add(e.code);
+    if (e.key) this.keys.add(`key:${e.key.toLowerCase()}`);
 
     if (this.world.mode === 'survival') {
       if (e.code >= 'Digit1' && e.code <= 'Digit9') {
@@ -1980,6 +2136,7 @@ export class AetherloomEngine {
 
   private onKeyUp = (e: KeyboardEvent): void => {
     this.keys.delete(e.code);
+    if (e.key) this.keys.delete(`key:${e.key.toLowerCase()}`);
   };
 
   private onBlur = (): void => {
@@ -2065,6 +2222,8 @@ export class AetherloomEngine {
   private step(dt: number): void {
     this.timeSec += dt;
 
+    if (this.shakeTrauma > 0) this.shakeTrauma = Math.max(0, this.shakeTrauma - dt * 2.6);
+
     if (this.hitstopTimer > 0) {
       this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
       return;
@@ -2080,9 +2239,12 @@ export class AetherloomEngine {
 
     if (this.attackSwingTimer > 0) this.attackSwingTimer = Math.max(0, this.attackSwingTimer - dt);
     if (this.attackCooldown > 0) this.attackCooldown = Math.max(0, this.attackCooldown - dt);
+    if (this.eatAnimTimer > 0) {
+      this.eatAnimTimer = Math.max(0, this.eatAnimTimer - dt);
+      if (this.eatAnimTimer === 0) this.eatItemId = null;
+    }
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
     if (this.tierWarnCooldown > 0) this.tierWarnCooldown = Math.max(0, this.tierWarnCooldown - dt);
-    if (this.shakeTrauma > 0) this.shakeTrauma = Math.max(0, this.shakeTrauma - dt * 2.4);
 
     if (!this.paused && this.world.env.autoCycle) {
       this.world.env.timeOfDay = (this.world.env.timeOfDay + dt * 0.0046) % 1;
@@ -2108,10 +2270,10 @@ export class AetherloomEngine {
     let ix = 0;
     let iy = 0;
     if (!this.isDead) {
-      if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) iy -= 1;
-      if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) iy += 1;
-      if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) ix -= 1;
-      if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) ix += 1;
+      if (this.keys.has('KeyW') || this.keys.has('ArrowUp') || this.keys.has('key:w') || this.keys.has('key:arrowup') || this.keys.has('key:ص')) iy -= 1;
+      if (this.keys.has('KeyS') || this.keys.has('ArrowDown') || this.keys.has('key:s') || this.keys.has('key:arrowdown') || this.keys.has('key:س')) iy += 1;
+      if (this.keys.has('KeyA') || this.keys.has('ArrowLeft') || this.keys.has('key:a') || this.keys.has('key:arrowleft') || this.keys.has('key:ش')) ix -= 1;
+      if (this.keys.has('KeyD') || this.keys.has('ArrowRight') || this.keys.has('key:d') || this.keys.has('key:arrowright') || this.keys.has('key:ي')) ix += 1;
     }
 
     const isMoving = ix !== 0 || iy !== 0;
@@ -2138,9 +2300,67 @@ export class AetherloomEngine {
       if (isMoving) {
         this.playerFacing = Math.atan2(iy, ix);
         this.walkPhase += dt * (sprinting ? 16 : 12);
+        // Subtle terrain-matched footstep dust puffs!
+        this.footstepAcc += dt * (sprinting ? 7.5 : 4.2);
+        if (this.footstepAcc >= 1) {
+          this.footstepAcc = 0;
+          const under = getDimensionTerrainAt(
+            dim,
+            Math.floor(this.playerX / TILE_SIZE),
+            Math.floor(this.playerY / TILE_SIZE),
+          );
+          const dustCol =
+            under === 'sand'
+              ? '#E2C285'
+              : under === 'snow'
+                ? '#F1F5F9'
+                : under === 'hell_ash' || under === 'lava'
+                  ? '#FB923C'
+                  : under === 'shallow_water' || under === 'deep_water'
+                    ? '#BAE6FD'
+                    : '#C5CBB8';
+          this.particles.spawn(
+            this.playerX + (Math.random() - 0.5) * 8,
+            this.playerY + 12,
+            -ix * 24 + (Math.random() - 0.5) * 14,
+            -iy * 24 - 10,
+            sprinting ? 3.2 : 2.3,
+            0.34,
+            dustCol,
+            under === 'shallow_water' ? 'ring' : 'circle',
+          );
+        }
       }
       this.knockVx *= Math.exp(-10 * dt);
       this.knockVy *= Math.exp(-10 * dt);
+    }
+
+    // Ambient floating biome particles around the camera for living atmosphere
+    this.ambientParticleAcc += dt * 4.5;
+    if (this.ambientParticleAcc >= 1) {
+      this.ambientParticleAcc = 0;
+      const ax = this.camX + (Math.random() - 0.5) * (this.viewportW / this.zoom);
+      const ay = this.camY + (Math.random() - 0.5) * (this.viewportH / this.zoom);
+      if (this.activeDimension === 'overworld') {
+        const leafCol = isNight ? '#FDE047' : Math.random() < 0.5 ? '#86EFAC' : '#FDE68A';
+        this.particles.spawn(
+          ax,
+          ay - 20,
+          14 + Math.random() * 14,
+          isNight ? -8 : 12 + Math.random() * 10,
+          isNight ? 2.4 : 3.4,
+          2.2,
+          leafCol,
+          isNight ? 'circle' : 'leaf',
+          0.99,
+        );
+      } else if (this.activeDimension === 'cavern') {
+        this.particles.spawn(ax, ay, (Math.random() - 0.5) * 10, -10 - Math.random() * 8, 2.3, 2.1, '#7DD3FC', 'circle', 0.99);
+      } else if (this.activeDimension === 'hell') {
+        this.particles.spawn(ax, ay + 20, (Math.random() - 0.5) * 18, -28 - Math.random() * 20, 2.5, 1.8, '#FB923C', 'spark', 0.99);
+      } else {
+        this.particles.spawn(ax, ay, (Math.random() - 0.5) * 12, -12, 2.6, 2.2, '#FEF08A', 'circle', 0.99);
+      }
     }
 
     // Smooth camera follow + trauma shake
@@ -2409,9 +2629,11 @@ export class AetherloomEngine {
 
     this.step(dt);
 
-    const shake = this.shakeTrauma * this.shakeTrauma * 9;
-    const sx = shake > 0.1 ? (Math.random() - 0.5) * shake : 0;
-    const sy = shake > 0.1 ? (Math.random() - 0.5) * shake : 0;
+    // Smooth summed-sine trauma² camera shake (never random harsh buzz!)
+    const shakeAmp = this.shakeTrauma * this.shakeTrauma * 10;
+    const t = this.timeSec;
+    const sx = shakeAmp > 0.08 ? (Math.sin(t * 43) * 0.6 + Math.sin(t * 71) * 0.4) * shakeAmp : 0;
+    const sy = shakeAmp > 0.08 ? (Math.cos(t * 47) * 0.6 + Math.sin(t * 83) * 0.4) * shakeAmp : 0;
 
     const miningProgress: MiningProgress | null = this.miningState
       ? {
@@ -2420,6 +2642,9 @@ export class AetherloomEngine {
           y: this.miningState.y,
           progress: Math.min(1, this.miningState.elapsed / this.miningState.required),
           label: this.miningState.label,
+          hitPulse: this.miningState.hitPulse,
+          strikeAngle: this.miningState.strikeAngle,
+          materialKind: this.miningState.materialKind,
         }
       : null;
 
@@ -2448,6 +2673,8 @@ export class AetherloomEngine {
         attackSwingTimer: this.attackSwingTimer,
         invulnTimer: this.invulnTimer,
         miningProgress,
+        eatAnimTimer: this.eatAnimTimer,
+        eatItemId: this.eatItemId,
       },
       Array.from(this.remotePlayers.values()),
       this.drops,

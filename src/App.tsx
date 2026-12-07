@@ -219,8 +219,9 @@ export default function App() {
         return;
       }
       if (e.code === 'Escape') {
-        if (inventoryOpen || goalsOpen || crucibleOpen || coopOpen || envOpen || worldHubState.open) {
+        if (inventoryOpen || openChestId !== null || goalsOpen || crucibleOpen || coopOpen || envOpen || worldHubState.open) {
           setInventoryOpen(false);
+          setOpenChestId(null);
           setGoalsOpen(false);
           setCrucibleOpen(false);
           setCoopOpen(false);
@@ -262,6 +263,7 @@ export default function App() {
     hud.nearWorkbench,
     hud.nearFurnace,
     inventoryOpen,
+    openChestId,
     goalsOpen,
     crucibleOpen,
     coopOpen,

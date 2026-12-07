@@ -1154,21 +1154,21 @@ export const DIMENSION_META: Record<
   }
 > = {
   overworld: {
-    name: { en: 'Overworld', ar: 'العالم العلوي' },
-    subtitle: { en: 'Biomes, villages & ancient dungeons', ar: 'أقاليم حية وقرى وأطلال قديمة' },
+    name: { en: 'Overworld', ar: 'العالم السطحي' },
+    subtitle: { en: 'Biomes, villages & ancient dungeons', ar: 'أقاليم حيّة وقرى وأطلال قديمة' },
     accent: '#4ADE80',
     ambientHex: '#0C1226',
     ambientAlpha: 0,
   },
   cavern: {
-    name: { en: 'Deep Caverns', ar: 'الكهوف العميقة' },
-    subtitle: { en: 'Rich ore veins & subterranean vaults', ar: 'عروق معادن غنية وسراديب مظلمة' },
+    name: { en: 'Deep Caverns', ar: 'أعماق الكهوف' },
+    subtitle: { en: 'Rich ore veins & subterranean vaults', ar: 'عروق معادن نادرة وسراديب مظلمة' },
     accent: '#38BDF8',
     ambientHex: '#0A101E',
     ambientAlpha: 0.42,
   },
   hell: {
-    name: { en: 'Infernal Ashlands', ar: 'أراضي الجحيم' },
+    name: { en: 'Infernal Ashlands', ar: 'أرض الحمم' },
     subtitle: { en: 'Lava seas, Emberite & the Ashen Overlord', ar: 'بحار الحمم وخام الجمر وسيّد الرماد' },
     accent: '#FB923C',
     ambientHex: '#330A06',
@@ -1176,7 +1176,7 @@ export const DIMENSION_META: Record<
   },
   aether: {
     name: { en: 'Aether Skyrealm', ar: 'سماء الأثير' },
-    subtitle: { en: 'Starlit islands, Aetherium & the Leviathan', ar: 'جزر سماوية وجوهر الأثير وتنّين السماء' },
+    subtitle: { en: 'Starlit islands, Aetherium & the Leviathan', ar: 'جزر السماء وجوهر الأثير وتنّين الأثير' },
     accent: '#2DD4BF',
     ambientHex: '#101B38',
     ambientAlpha: 0.16,
@@ -1566,10 +1566,10 @@ export function buildProgressionGoals(state: {
     },
     {
       id: 'g_stone_tools',
-      title: { en: 'Upgrade to Stone Tools', ar: 'الترقية لأدوات الحجر' },
+      title: { en: 'Upgrade to Stone Tools', ar: 'طوّر أدواتك إلى الحجر' },
       description: {
         en: 'Mine Cobblestone and forge a Stone Pickaxe.',
-        ar: 'عدّن الحجر واصنع معولاً حجرياً.',
+        ar: 'كسّر الصخور واصنع معولاً حجرياً أقوى.',
       },
       dimension: 'overworld',
       completed: hasTier2Pick,
@@ -1586,20 +1586,20 @@ export function buildProgressionGoals(state: {
     },
     {
       id: 'g_enter_cavern',
-      title: { en: 'Descend into Deep Caverns', ar: 'الهبوط إلى الكهوف العميقة' },
+      title: { en: 'Descend into Deep Caverns', ar: 'انزل إلى أعماق الكهوف' },
       description: {
         en: 'Enter the Cavern Gate near spawn to mine Gold and Crystals.',
-        ar: 'ادخل بوابة الكهوف القريبة لتعدين الذهب والبلّور.',
+        ar: 'شغّل بوابة الكهوف القريبة لاستخراج الذهب والبلّور.',
       },
       dimension: 'cavern',
       completed: state.visitedDimensions.has('cavern'),
     },
     {
       id: 'g_enter_hell',
-      title: { en: 'Breach Infernal Ashlands', ar: 'دخول أراضي الجحيم' },
+      title: { en: 'Breach Infernal Ashlands', ar: 'ادخل أرض الحمم' },
       description: {
         en: 'Step through a Hell Portal to harvest Emberite.',
-        ar: 'اعبر بوابة الجحيم لاستخراج خام الجمر النادر.',
+        ar: 'اعبر بوابة الحمم لاستخراج خام الجمر النادر.',
       },
       dimension: 'hell',
       completed: state.visitedDimensions.has('hell'),

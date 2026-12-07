@@ -178,12 +178,13 @@ export interface LivingCreature {
   homeY: number;
   facing: number;
   aiTimer: number;
-  mood: 'wander' | 'rest' | 'curious' | 'swim' | 'soar';
+  mood: 'wander' | 'rest' | 'curious' | 'swim' | 'soar' | 'flee';
   speechText?: string;
   speechTimer?: number;
   hp?: number;
   maxHp?: number;
   hitFlash?: number;
+  alertTimer?: number;
 }
 
 export type HostileArchetype =
@@ -399,12 +400,17 @@ export interface ProgressionGoal {
   completed: boolean;
 }
 
+export type MiningMaterialKind = 'wood' | 'stone' | 'ore' | 'foliage' | 'crystal';
+
 export interface MiningProgress {
   targetId: string;
   x: number;
   y: number;
   progress: number; // 0..1
   label: string;
+  hitPulse?: number; // 0..1 decaying recoil pulse on each rhythmic strike
+  strikeAngle?: number;
+  materialKind?: MiningMaterialKind;
 }
 
 export interface RemotePlayer {

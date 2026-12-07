@@ -1106,7 +1106,7 @@ export const BASE_ELEMENTS: Record<string, ElementDef> = {
   iron_vein: {
     id: 'iron_vein',
     name: { en: 'Iron Ore Vein', ar: 'عرق حديد' },
-    description: { en: 'Rich metallic rock. Mine with a Pickaxe.', ar: 'صخر معدني غني بالحديد. عدّنه بالمعول.' },
+    description: { en: 'Rich metallic rock. Mine with a Pickaxe.', ar: 'صخر معدني غني بالحديد — كسّره بالمعول.' },
     category: 'nature',
     affinity: 'earth',
     color: '#6B7280',
@@ -1151,8 +1151,8 @@ export const BASE_ELEMENTS: Record<string, ElementDef> = {
   },
   obsidian_node: {
     id: 'obsidian_node',
-    name: { en: 'Obsidian Monolith', ar: 'صخرة سبج' },
-    description: { en: 'Volcanic glass outcrop for Hell Portals.', ar: 'سبج بركاني صلب لصنع بوابات الجحيم.' },
+    name: { en: 'Obsidian Monolith', ar: 'صخرة أوبسيديان' },
+    description: { en: 'Volcanic glass outcrop for Hell Portals.', ar: 'أوبسيديان بركاني صلب لصنع بوابات الحمم.' },
     category: 'nature',
     affinity: 'fire',
     color: '#2A2135',
@@ -1360,8 +1360,8 @@ export const BASE_ELEMENTS: Record<string, ElementDef> = {
   },
   overworld_portal: {
     id: 'overworld_portal',
-    name: { en: 'Overworld Return Gate', ar: 'بوابة العودة للعالم العلوي' },
-    description: { en: 'Click to return safely to the Overworld.', ar: 'انقر للعودة إلى العالم العلوي.' },
+    name: { en: 'Overworld Return Gate', ar: 'بوابة العودة للعالم السطحي' },
+    description: { en: 'Click to return safely to the Overworld.', ar: 'انقر للعودة بأمان إلى العالم السطحي.' },
     category: 'structure',
     affinity: 'light',
     color: '#4ADE80',
