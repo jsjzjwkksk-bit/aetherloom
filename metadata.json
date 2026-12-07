@@ -1,0 +1,8 @@
+{
+  "name": "حارس الواحة",
+  "description": "لعبة أكشن صحراوية ثنائية الأبعاد للدفاع عن الواحة المقدسة ضد موجات أرواح الرمال.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
