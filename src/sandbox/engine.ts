@@ -249,6 +249,7 @@ export class AetherloomEngine {
     };
 
     this.net = new MultiplayerClient({
+      getWorldSnapshot: () => this.world,
       onConnectionChange: (state) => {
         this.connection = state;
         this.pushHud();

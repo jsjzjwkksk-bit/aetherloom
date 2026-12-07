@@ -1,3 +1,10 @@
+import {
+  P2PRoomTransport,
+  createLocalWorld,
+  deleteLocalWorld,
+  listLocalWorlds,
+  saveLocalWorld,
+} from './p2pRoom';
 import type {
   ChatMessage,
   ConnectionState,
@@ -57,12 +64,20 @@ export interface MultiplayerEvents {
   onEnvUpdated: (env: WorldEnvironment) => void;
   onChatMessage: (message: ChatMessage) => void;
   onRoomError: (message: string) => void;
+  getWorldSnapshot?: () => WorldData;
 }
 
 function getApiBaseUrl(): string {
   const raw = (import.meta.env.VITE_SERVER_URL as string | undefined)?.trim();
   if (!raw) return '';
   return raw.replace(/\/+$/, '');
+}
+
+function shouldUseP2P(): boolean {
+  if (getApiBaseUrl()) return false;
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  return host !== 'localhost' && host !== '127.0.0.1';
 }
 
 function getWsUrl(): string {
@@ -79,6 +94,7 @@ function getWsUrl(): string {
 
 export class MultiplayerClient {
   private ws: WebSocket | null = null;
+  private p2p: P2PRoomTransport | null = null;
   private reconnectTimer: number | null = null;
   private destroyed = false;
   private joinTarget: {
@@ -109,6 +125,17 @@ export class MultiplayerClient {
       this.ws.onmessage = null;
       this.ws.close();
       this.ws = null;
+    }
+    if (shouldUseP2P()) {
+      if (!this.p2p) {
+        this.p2p = new P2PRoomTransport({
+          onConnectionChange: (state) => this.events.onConnectionChange(state),
+          onServerMessage: (msg) => this.handleMessage(msg),
+          getWorldSnapshot: this.events.getWorldSnapshot,
+        });
+      }
+      this.p2p.connect(target);
+      return;
     }
     this.openSocket();
   }
@@ -282,6 +309,10 @@ export class MultiplayerClient {
   }
 
   public send(payload: Record<string, unknown>): void {
+    if (this.p2p) {
+      this.p2p.send(payload);
+      return;
+    }
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(payload));
     }
@@ -374,6 +405,10 @@ export class MultiplayerClient {
   public destroy(): void {
     this.destroyed = true;
     this.clearReconnect();
+    if (this.p2p) {
+      this.p2p.destroy();
+      this.p2p = null;
+    }
     if (this.ws) {
       this.ws.onclose = null;
       this.ws.onerror = null;
@@ -386,13 +421,14 @@ export class MultiplayerClient {
 
 // === REST World Management Helpers ===
 export async function fetchSavedWorlds(): Promise<WorldSummary[]> {
+  if (shouldUseP2P()) return listLocalWorlds();
   try {
     const res = await fetch(`${getApiBaseUrl()}/api/worlds`);
-    if (!res.ok) return [];
+    if (!res.ok) return listLocalWorlds();
     const data = (await res.json()) as { worlds?: WorldSummary[] };
     return data.worlds ?? [];
   } catch {
-    return [];
+    return listLocalWorlds();
   }
 }
 
@@ -402,17 +438,18 @@ export async function createServerWorld(input: {
   preset: WorldPreset;
   mode: GameMode;
 }): Promise<WorldData | null> {
+  if (shouldUseP2P()) return createLocalWorld(input);
   try {
     const res = await fetch(`${getApiBaseUrl()}/api/worlds`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
     });
-    if (!res.ok) return null;
+    if (!res.ok) return createLocalWorld(input);
     const data = (await res.json()) as { world?: WorldData };
     return data.world ?? null;
   } catch {
-    return null;
+    return createLocalWorld(input);
   }
 }
 
@@ -420,6 +457,7 @@ export async function saveServerWorld(
   worldId: string,
   payload: { name?: string; env?: WorldEnvironment },
 ): Promise<boolean> {
+  if (shouldUseP2P()) return saveLocalWorld(worldId, payload);
   try {
     const res = await fetch(`${getApiBaseUrl()}/api/worlds/${encodeURIComponent(worldId)}`, {
       method: 'PUT',
@@ -428,28 +466,32 @@ export async function saveServerWorld(
     });
     return res.ok;
   } catch {
-    return false;
+    return saveLocalWorld(worldId, payload);
   }
 }
 
 export async function deleteServerWorld(worldId: string): Promise<WorldSummary[] | null> {
+  if (shouldUseP2P()) return deleteLocalWorld(worldId);
   try {
     const res = await fetch(`${getApiBaseUrl()}/api/worlds/${encodeURIComponent(worldId)}`, {
       method: 'DELETE',
     });
-    if (!res.ok) return null;
+    if (!res.ok) return deleteLocalWorld(worldId);
     const data = (await res.json()) as { worlds?: WorldSummary[] };
     return data.worlds ?? [];
   } catch {
-    return null;
+    return deleteLocalWorld(worldId);
   }
 }
 
 export async function lookupRoomByCode(code: string): Promise<WorldData | null> {
+  const clean = code.trim().toUpperCase();
+  if (shouldUseP2P()) {
+    if (clean.length < 4) return null;
+    return { roomCode: clean } as WorldData;
+  }
   try {
-    const res = await fetch(
-      `${getApiBaseUrl()}/api/rooms/${encodeURIComponent(code.trim().toUpperCase())}`,
-    );
+    const res = await fetch(`${getApiBaseUrl()}/api/rooms/${encodeURIComponent(clean)}`);
     if (!res.ok) return null;
     const data = (await res.json()) as { world?: WorldData };
     return data.world ?? null;
