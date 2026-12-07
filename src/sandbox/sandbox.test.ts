@@ -218,11 +218,22 @@ test('WorldRoomStore validates IDs, supports Survival & Creative modes, and sync
   assert.equal(store.addObjectIdempotent(created, obj, 'cavern'), null);
   assert.ok(getDimensionData(created, 'cavern').objects.some((o) => o.id === 'cavern-torch-1'));
 
-  // Chest loot idempotency
+  // Chest loot idempotency & persistent storage sanitization
   const chest = created.objects.find((o) => o.elementId === 'chest');
   assert.ok(chest);
   assert.equal(store.markChestLooted(created, chest.id, 'overworld'), true);
   assert.equal(store.markChestLooted(created, chest.id, 'overworld'), false);
+  const stored = store.setChestStorage(
+    created,
+    chest.id,
+    [{ itemId: 'iron_sword', count: 1, durability: 80 }, { itemId: 'wood_log', count: 16 }, { itemId: '', count: -3 }],
+    'overworld',
+  );
+  assert.ok(stored);
+  assert.equal(stored.length, 18);
+  assert.equal(stored[0]?.itemId, 'iron_sword');
+  assert.equal(stored[1]?.count, 16);
+  assert.equal(stored[2], null);
 
   // Boss damage (capped per hit) & defeat sync in Hell
   const hellBoss = getDimensionData(created, 'hell').hostiles.find((h) => h.isBoss)!;

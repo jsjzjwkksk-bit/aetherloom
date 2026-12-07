@@ -12,6 +12,7 @@ import type {
   DiscoveryRecipeLog,
   ElementDef,
   GameMode,
+  InventorySlot,
   LivingCreature,
   RemotePlayer,
   SandboxToolMode,
@@ -41,6 +42,11 @@ export interface MultiplayerEvents {
   onObjectRemoved: (objectId: string, dimension: DimensionId) => void;
   onObjectLitToggled: (objectId: string, lit: boolean, dimension: DimensionId) => void;
   onChestLooted: (objectId: string, dimension: DimensionId) => void;
+  onChestStorageUpdated?: (
+    objectId: string,
+    storage: Array<InventorySlot | null>,
+    dimension: DimensionId,
+  ) => void;
   onCreatureSpawned: (creature: LivingCreature, dimension: DimensionId) => void;
   onCreatureRemoved: (creatureId: string, dimension: DimensionId) => void;
   onHostileDamaged: (payload: {
@@ -254,6 +260,15 @@ export class MultiplayerClient {
           this.events.onChestLooted(msg.objectId, dim);
         }
         break;
+      case 'chest:storage_updated':
+        if (typeof msg.objectId === 'string' && Array.isArray(msg.storage)) {
+          this.events.onChestStorageUpdated?.(
+            msg.objectId,
+            msg.storage as Array<InventorySlot | null>,
+            dim,
+          );
+        }
+        break;
       case 'creature:spawned':
         if (msg.creature) this.events.onCreatureSpawned(msg.creature as LivingCreature, dim);
         break;
@@ -368,6 +383,14 @@ export class MultiplayerClient {
 
   public sendChestLoot(objectId: string, dimension: DimensionId): void {
     this.send({ type: 'chest:loot', objectId, dimension });
+  }
+
+  public sendChestStorage(
+    objectId: string,
+    storage: Array<InventorySlot | null>,
+    dimension: DimensionId,
+  ): void {
+    this.send({ type: 'chest:update_storage', objectId, storage, dimension });
   }
 
   public sendSpawnCreature(creature: LivingCreature, dimension: DimensionId): void {

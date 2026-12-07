@@ -7,6 +7,7 @@ import type {
   DiscoveryRecipeLog,
   ElementDef,
   GameMode,
+  InventorySlot,
   LivingCreature,
   TerrainType,
   TileDelta,
@@ -342,6 +343,44 @@ export class WorldRoomStore {
     obj.looted = true;
     world.updatedAt = Date.now();
     return true;
+  }
+
+  public setChestStorage(
+    world: WorldData,
+    objectId: string,
+    rawStorage: unknown,
+    dimension: DimensionId = 'overworld',
+  ): Array<InventorySlot | null> | null {
+    const dim = getDimensionData(world, dimension);
+    const obj = dim.objects.find((o) => o.id === objectId);
+    if (!obj || !Array.isArray(rawStorage)) return null;
+    const sanitized: Array<InventorySlot | null> = [];
+    const maxSlots = 18;
+    for (let i = 0; i < maxSlots; i += 1) {
+      const entry = rawStorage[i];
+      if (!entry || typeof entry !== 'object') {
+        sanitized.push(null);
+        continue;
+      }
+      const itemId = sanitizeText((entry as InventorySlot).itemId, 48);
+      const count = Number((entry as InventorySlot).count);
+      if (!itemId || !Number.isFinite(count) || count <= 0) {
+        sanitized.push(null);
+        continue;
+      }
+      const slot: InventorySlot = {
+        itemId,
+        count: Math.min(999, Math.max(1, Math.floor(count))),
+      };
+      const dur = Number((entry as InventorySlot).durability);
+      if (Number.isFinite(dur) && dur >= 0) {
+        slot.durability = Math.floor(dur);
+      }
+      sanitized.push(slot);
+    }
+    obj.storage = sanitized;
+    world.updatedAt = Date.now();
+    return sanitized;
   }
 
   public addCreatureIdempotent(

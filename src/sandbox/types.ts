@@ -159,6 +159,8 @@ export interface WorldObject {
   placedBy?: string;
   /** Optional looted state for dungeon/village chests */
   looted?: boolean;
+  /** Optional persistent item slots stored inside a chest */
+  storage?: Array<InventorySlot | null>;
 }
 
 export interface LivingCreature {

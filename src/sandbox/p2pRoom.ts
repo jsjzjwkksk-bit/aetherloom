@@ -565,6 +565,18 @@ export class P2PRoomTransport {
         }
         break;
       }
+      case 'chest:update_storage': {
+        if (typeof msg.objectId === 'string' && Array.isArray(msg.storage)) {
+          deliver({
+            type: 'chest:storage_updated',
+            objectId: msg.objectId,
+            storage: msg.storage,
+            dimension: dim,
+            by: sender.id,
+          });
+        }
+        break;
+      }
       case 'creature:spawn': {
         if (msg.creature && typeof msg.creature === 'object') {
           deliver({

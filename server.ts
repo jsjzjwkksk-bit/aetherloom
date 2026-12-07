@@ -494,6 +494,26 @@ async function bootstrapServer(): Promise<void> {
         return;
       }
 
+      if (msg.type === 'chest:update_storage' && typeof msg.objectId === 'string' && Array.isArray(msg.storage)) {
+        const dim = sanitizeDimension(msg.dimension);
+        const saved = store.setChestStorage(world, msg.objectId, msg.storage, dim);
+        if (saved) {
+          markDirty(world.id);
+          broadcastRoom(
+            session.worldId,
+            {
+              type: 'chest:storage_updated',
+              objectId: msg.objectId,
+              storage: saved,
+              dimension: dim,
+              by: session.playerId,
+            },
+            session.playerId,
+          );
+        }
+        return;
+      }
+
       // 5. Creature Spawn / Remove (Dimension-scoped & Idempotent)
       if (msg.type === 'creature:spawn' && msg.creature && typeof msg.creature === 'object') {
         const dim = sanitizeDimension(msg.dimension);

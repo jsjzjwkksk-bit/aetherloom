@@ -7,6 +7,7 @@ import {
   SandboxPauseModal,
   SurvivalDeathModal,
 } from './components/sandbox/CoopAndEnvPanels';
+import { ChestStorageModal } from './components/sandbox/ChestStorageModal';
 import { CruciblePanel } from './components/sandbox/CruciblePanel';
 import { InventoryCraftModal } from './components/sandbox/InventoryCraftModal';
 import { ProgressionModal } from './components/sandbox/ProgressionModal';
@@ -29,6 +30,7 @@ import type {
   DimensionId,
   DiscoveryRecipeLog,
   ElementDef,
+  InventorySlot,
   SandboxHudSnapshot,
   SandboxToolMode,
   SculptStampId,
@@ -101,6 +103,8 @@ export default function App() {
   // UI Drawers & Modals
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [inventoryStation, setInventoryStation] = useState<CraftingStation>('hand');
+  const [openChestId, setOpenChestId] = useState<string | null>(null);
+  const [chestStorage, setChestStorage] = useState<Array<InventorySlot | null>>([]);
   const [goalsOpen, setGoalsOpen] = useState(false);
   const [crucibleOpen, setCrucibleOpen] = useState(false);
   const [coopOpen, setCoopOpen] = useState(false);
@@ -141,8 +145,23 @@ export default function App() {
         },
         onChatChange: (messages) => setChat(messages),
         onOpenStation: (station) => {
+          setOpenChestId(null);
           setInventoryStation(station);
           setInventoryOpen(true);
+        },
+        onOpenChest: (chestId) => {
+          setInventoryOpen(false);
+          setGoalsOpen(false);
+          setOpenChestId(chestId);
+          setChestStorage(engine.getChestStorage(chestId));
+        },
+        onChestChange: (chestId, storage) => {
+          setOpenChestId((curr) => {
+            if (curr === chestId) {
+              setChestStorage(storage);
+            }
+            return curr;
+          });
         },
       },
       lang,
@@ -370,6 +389,30 @@ export default function App() {
   const handleSetAutoCycle = useCallback((auto: boolean) => engineRef.current?.setAutoCycle(auto), []);
   const handleSetWeather = useCallback((w: WeatherType) => engineRef.current?.setWeather(w), []);
 
+  const handleDepositToChest = useCallback(
+    (invIndex: number, moveAll: boolean) => {
+      if (!openChestId) return;
+      engineRef.current?.depositToChest(openChestId, invIndex, moveAll);
+    },
+    [openChestId],
+  );
+
+  const handleWithdrawFromChest = useCallback(
+    (chestIndex: number, moveAll: boolean) => {
+      if (!openChestId) return;
+      engineRef.current?.withdrawFromChest(openChestId, chestIndex, moveAll);
+    },
+    [openChestId],
+  );
+
+  const handleTakeAllFromChest = useCallback(() => {
+    if (!openChestId || !engineRef.current) return;
+    const slots = engineRef.current.getChestStorage(openChestId);
+    for (let i = 0; i < slots.length; i += 1) {
+      if (slots[i]) engineRef.current.withdrawFromChest(openChestId, i, true);
+    }
+  }, [openChestId]);
+
   if (appMode === 'classic') {
     return <ClassicArenaView lang={lang} onExitClassic={() => setAppMode('sandbox')} />;
   }
@@ -464,6 +507,17 @@ export default function App() {
         onEquipOrUseSlot={handleEquipOrUseSlot}
         onUnequipArmor={handleUnequipArmor}
         onCraftRecipe={handleCraftRecipe}
+      />
+
+      <ChestStorageModal
+        open={phase === 'playing' && openChestId !== null && !hud.isDead}
+        lang={lang}
+        chestStorage={chestStorage}
+        inventory={hud.inventory}
+        onClose={() => setOpenChestId(null)}
+        onDeposit={handleDepositToChest}
+        onWithdraw={handleWithdrawFromChest}
+        onTakeAll={handleTakeAllFromChest}
       />
 
       <ProgressionModal

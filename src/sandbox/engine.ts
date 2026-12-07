@@ -84,6 +84,8 @@ export interface AetherloomCallbacks {
   onChatChange: (messages: ChatMessage[]) => void;
   onElementSampled?: (elementId: string) => void;
   onOpenStation?: (station: CraftingStation) => void;
+  onOpenChest?: (chestId: string) => void;
+  onChestChange?: (chestId: string, storage: Array<InventorySlot | null>) => void;
 }
 
 const PLAYER_NAME_KEY = 'aetherloom_player_name_v1';
@@ -366,6 +368,16 @@ export class AetherloomEngine {
         const obj = dim.objects.find((o) => o.id === objectId);
         if (obj) obj.looted = true;
       },
+      onChestStorageUpdated: (objectId, storage, dimension) => {
+        const dim = getDimensionData(this.world, dimension);
+        const obj = dim.objects.find((o) => o.id === objectId);
+        if (obj) {
+          obj.storage = storage;
+          if (dimension === this.activeDimension) {
+            this.callbacks.onChestChange?.(objectId, [...storage]);
+          }
+        }
+      },
       onCreatureSpawned: (creature, dimension) => {
         const dim = getDimensionData(this.world, dimension);
         if (!dim.creatures.some((c) => c.id === creature.id)) {
@@ -507,6 +519,64 @@ export class AetherloomEngine {
 
   public getWorldSnapshot(): WorldData {
     return this.world;
+  }
+
+  public getChestStorage(chestId: string): Array<InventorySlot | null> {
+    const dim = getDimensionData(this.world, this.activeDimension);
+    const obj = dim.objects.find((o) => o.id === chestId);
+    if (!obj) return Array.from({ length: 18 }, () => null);
+    if (!Array.isArray(obj.storage) || obj.storage.length < 18) {
+      const next = Array.from({ length: 18 }, (_, i) => obj.storage?.[i] ?? null);
+      obj.storage = next;
+    }
+    return [...obj.storage];
+  }
+
+  public depositToChest(chestId: string, invIndex: number, moveAll = true): boolean {
+    const dim = getDimensionData(this.world, this.activeDimension);
+    const obj = dim.objects.find((o) => o.id === chestId);
+    const src = this.inventory[invIndex];
+    if (!obj || !src || src.count <= 0) return false;
+
+    if (!Array.isArray(obj.storage) || obj.storage.length < 18) {
+      obj.storage = Array.from({ length: 18 }, (_, i) => obj.storage?.[i] ?? null);
+    }
+
+    const amount = moveAll ? src.count : 1;
+    const added = addItemToInventory(obj.storage, src.itemId, amount);
+    if (added <= 0) return false;
+
+    src.count -= added;
+    if (src.count <= 0) {
+      this.inventory[invIndex] = null;
+    }
+    this.net.sendChestStorage(obj.id, obj.storage, this.activeDimension);
+    this.audio.playPickup(2);
+    this.callbacks.onChestChange?.(obj.id, [...obj.storage]);
+    this.pushHud();
+    return true;
+  }
+
+  public withdrawFromChest(chestId: string, chestIndex: number, moveAll = true): boolean {
+    const dim = getDimensionData(this.world, this.activeDimension);
+    const obj = dim.objects.find((o) => o.id === chestId);
+    if (!obj || !Array.isArray(obj.storage)) return false;
+    const src = obj.storage[chestIndex];
+    if (!src || src.count <= 0) return false;
+
+    const amount = moveAll ? src.count : 1;
+    const added = addItemToInventory(this.inventory, src.itemId, amount);
+    if (added <= 0) return false;
+
+    src.count -= added;
+    if (src.count <= 0) {
+      obj.storage[chestIndex] = null;
+    }
+    this.net.sendChestStorage(obj.id, obj.storage, this.activeDimension);
+    this.audio.playPickup(3);
+    this.callbacks.onChestChange?.(obj.id, [...obj.storage]);
+    this.pushHud();
+    return true;
   }
 
   public getProgressionGoals(): ProgressionGoal[] {
@@ -1087,8 +1157,23 @@ export class AetherloomEngine {
       }
     }
 
-    // 2. Interactive World Object (Portal, Workbench, Furnace, Chest, Bed, Light, Sundial)
-    const obj = findNearestObject(this.world, wx, wy, 48, this.activeDimension);
+    // 2. Interactive World Object (prefer interactive furniture inside cottages over the cottage itself)
+    const dimObjList = getDimensionData(this.world, this.activeDimension).objects;
+    let obj: WorldObject | null = null;
+    let bestD = 48;
+    for (let i = 0; i < dimObjList.length; i += 1) {
+      const candidate = dimObjList[i];
+      const cDef = getElementDef(candidate.elementId, this.world.customElements);
+      if (!cDef?.interactive && cDef?.id !== 'time_sundial') continue;
+      const d = Math.hypot(candidate.x - wx, candidate.y - wy);
+      if (d < bestD) {
+        bestD = d;
+        obj = candidate;
+      }
+    }
+    if (!obj) {
+      obj = findNearestObject(this.world, wx, wy, 48, this.activeDimension);
+    }
     if (!obj) return false;
     const def = getElementDef(obj.elementId, this.world.customElements);
     if (!def) return false;
@@ -1110,19 +1195,32 @@ export class AetherloomEngine {
       }
     }
 
-    if (this.world.mode === 'survival' && def.interactive === 'chest' && !obj.looted) {
-      if (dist <= 125) {
-        obj.looted = true;
-        this.net.sendChestLoot(obj.id, this.activeDimension);
-        const loot = getDungeonChestLoot(this.activeDimension);
-        this.spawnItemDrops(obj.x, obj.y, loot);
-        this.particles.burst(obj.x, obj.y, 20, 30, 125, '#FDE047', 3, 5.5, 0.3, 0.6);
-        this.audio.playDiscovery();
-        this.showToast(pickText(UI_STRINGS.chestLootedMsg, this.lang), '#FDE047');
-        this.gainXp(10);
-        this.pushHud();
+    if (def.interactive === 'chest') {
+      if (dist <= 140 || this.world.mode === 'creative') {
+        if (this.world.mode === 'survival' && !obj.looted) {
+          obj.looted = true;
+          this.net.sendChestLoot(obj.id, this.activeDimension);
+          const loot = getDungeonChestLoot(this.activeDimension);
+          if (!Array.isArray(obj.storage) || obj.storage.length < 18) {
+            obj.storage = Array.from({ length: 18 }, () => null);
+          }
+          for (const drop of loot) {
+            addItemToInventory(obj.storage, drop.itemId, drop.count);
+          }
+          this.net.sendChestStorage(obj.id, obj.storage, this.activeDimension);
+          this.particles.burst(obj.x, obj.y, 20, 30, 125, '#FDE047', 3, 5.5, 0.3, 0.6);
+          this.audio.playDiscovery();
+          this.showToast(pickText(UI_STRINGS.chestLootedMsg, this.lang), '#FDE047');
+          this.gainXp(10);
+          this.pushHud();
+        } else {
+          this.audio.playPickup(1);
+        }
+        this.callbacks.onOpenChest?.(obj.id);
         return true;
       }
+      this.showToast(pickText(UI_STRINGS.moveCloserMsg, this.lang), '#FDE047');
+      return true;
     }
 
     if (this.world.mode === 'survival' && def.interactive === 'bed') {
@@ -1211,10 +1309,15 @@ export class AetherloomEngine {
     }
 
     if (def.placeElementId) {
-      // Prevent stacking directly on top of another object
-      const existing = findNearestObject(this.world, snapX, snapY, 24, this.activeDimension);
+      // Allow placing chests/stations/furniture inside enterable cottages; block stacking identical/overlapping items
+      const existing = dim.objects.find((o) => {
+        if (Math.hypot(o.x - snapX, o.y - snapY) >= 24) return false;
+        if (o.elementId === 'cottage' && def.placeElementId !== 'cottage') return false;
+        return true;
+      });
       if (existing) return false;
 
+      const isChest = def.placeElementId === 'chest';
       const obj: WorldObject = {
         id: `obj_${Date.now().toString(36)}_${Math.floor(Math.random() * 9999)}`,
         elementId: def.placeElementId,
@@ -1224,6 +1327,7 @@ export class AetherloomEngine {
         lit: true,
         variant: Math.floor(Math.random() * 4),
         placedBy: this.playerName,
+        ...(isChest ? { looted: true, storage: Array.from({ length: 18 }, () => null) } : {}),
       };
       dim.objects.push(obj);
       this.net.sendPlaceObject(obj, this.activeDimension);
@@ -1271,6 +1375,18 @@ export class AetherloomEngine {
     this.attackCooldown = 0.3;
     this.attackSwingTimer = 0.22;
     this.net.sendPlayerAttack(this.activeDimension, this.playerFacing);
+    this.particles.burst(
+      this.playerX + Math.cos(this.playerFacing) * 28,
+      this.playerY + Math.sin(this.playerFacing) * 28,
+      7,
+      25,
+      90,
+      slot && getItemDef(slot.itemId)?.accentColor ? getItemDef(slot.itemId)!.accentColor : '#38BDF8',
+      1.8,
+      3.5,
+      0.12,
+      0.26,
+    );
 
     const dim = getDimensionData(this.world, this.activeDimension);
     let hitAny = false;
@@ -1373,7 +1489,30 @@ export class AetherloomEngine {
       return;
     }
 
-    const obj = findNearestObject(this.world, this.hoverWx, this.hoverWy, 42, this.activeDimension);
+    const dimMining = getDimensionData(this.world, this.activeDimension);
+    // Prefer non-cottage furniture when mining inside a cottage so players don't break their house while removing a chest
+    let obj: WorldObject | null = null;
+    let bestMineD = 42;
+    for (let i = 0; i < dimMining.objects.length; i += 1) {
+      const candidate = dimMining.objects[i];
+      if (candidate.elementId === 'cottage') continue;
+      const d = Math.hypot(candidate.x - this.hoverWx, candidate.y - this.hoverWy);
+      if (d < bestMineD) {
+        bestMineD = d;
+        obj = candidate;
+      }
+    }
+    if (!obj) {
+      const fallback = findNearestObject(this.world, this.hoverWx, this.hoverWy, 42, this.activeDimension);
+      // Only mine a cottage when player is standing outside its interior
+      if (
+        fallback &&
+        (fallback.elementId !== 'cottage' ||
+          Math.hypot(fallback.x - this.playerX, fallback.y - this.playerY) > 78)
+      ) {
+        obj = fallback;
+      }
+    }
     if (!obj) {
       this.miningState = null;
       return;
@@ -1425,6 +1564,9 @@ export class AetherloomEngine {
 
     this.playerFacing = Math.atan2(obj.y - this.playerY, obj.x - this.playerX);
     this.miningState.elapsed += dt;
+    if (this.attackSwingTimer <= 0) {
+      this.attackSwingTimer = 0.22;
+    }
 
     if (Math.random() < dt * 11) {
       this.particles.spawn(
@@ -1573,6 +1715,7 @@ export class AetherloomEngine {
 
       const snapX = (tx + 0.5) * TILE_SIZE;
       const snapY = (ty + 0.5) * TILE_SIZE;
+      const isChest = def.id === 'chest';
       const obj: WorldObject = {
         id: `obj_${Date.now().toString(36)}_${Math.floor(Math.random() * 9999)}`,
         elementId: def.id,
@@ -1582,6 +1725,7 @@ export class AetherloomEngine {
         lit: true,
         variant: Math.floor(Math.random() * 4),
         placedBy: this.playerName,
+        ...(isChest ? { looted: true, storage: Array.from({ length: 18 }, () => null) } : {}),
       };
       dim.objects.push(obj);
       this.net.sendPlaceObject(obj, this.activeDimension);
@@ -1656,8 +1800,25 @@ export class AetherloomEngine {
       return;
     }
 
-    // Explore / Interact in Creative
-    this.tryInteractAt(wx, wy);
+    // Explore / Interact in Creative (or swing sword/tool when clicking open space)
+    if (!this.tryInteractAt(wx, wy)) {
+      this.playerFacing = Math.atan2(wy - this.playerY, wx - this.playerX);
+      this.attackSwingTimer = 0.22;
+      this.net.sendPlayerAttack(this.activeDimension, this.playerFacing);
+      this.particles.burst(
+        this.playerX + Math.cos(this.playerFacing) * 28,
+        this.playerY + Math.sin(this.playerFacing) * 28,
+        6,
+        22,
+        85,
+        '#38BDF8',
+        1.8,
+        3.5,
+        0.12,
+        0.24,
+      );
+      this.audio.playPlace();
+    }
   }
 
   private applySurvivalClick(wx: number, wy: number, isRightClick: boolean): void {
