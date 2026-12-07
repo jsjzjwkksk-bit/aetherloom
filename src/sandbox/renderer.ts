@@ -1,5 +1,6 @@
 import type { FloaterPool, ParticlePool } from '../game/particles';
 import { getElementDef, TERRAIN_COLORS } from './elements';
+import { getFoodSpriteKey, getHeroSpriteKey, getSprite, type SpriteKey } from './spriteAtlas';
 import { DIMENSION_META, SURVIVAL_ITEMS } from './survivalData';
 import {
   TILE_SIZE,
@@ -921,8 +922,106 @@ function drawWorldObject(
       }
       break;
     }
+    case 'berry_bush': {
+      // Lush HD-2D leafy bush dotted with bright wild berries
+      const swayB = sway * 0.45;
+      const lobes = [
+        { ox: -10, oy: -1, r: 12, c1: '#22C55E', c2: '#14532D' },
+        { ox: 10, oy: 0, r: 11.5, c1: '#16A34A', c2: '#14532D' },
+        { ox: 0, oy: -8, r: 13.5, c1: '#4ADE80', c2: '#15803D' },
+      ];
+      for (const l of lobes) {
+        const bg = ctx.createRadialGradient(l.ox + swayB - 3, l.oy - 4, 1.5, l.ox + swayB, l.oy, l.r);
+        bg.addColorStop(0, l.c1);
+        bg.addColorStop(1, l.c2);
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(l.ox + swayB, l.oy, l.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const berryImg = getSprite('food_berries');
+      if (berryImg) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(berryImg, -11 + swayB, -13, 22, 22);
+        ctx.restore();
+      } else {
+        const dots = [
+          [-8, -5],
+          [4, -10],
+          [9, -1],
+          [-2, 1],
+          [3, -3],
+        ];
+        for (const [bx, by] of dots) {
+          ctx.fillStyle = '#E11D48';
+          ctx.beginPath();
+          ctx.arc(bx + swayB, by, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFE4E6';
+          ctx.beginPath();
+          ctx.arc(bx + swayB - 0.8, by - 0.8, 1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      break;
+    }
     case 'dimension_portal': {
-      // Imposing carved dimensional gateway with animated swirling vortex
+      // HD-2D Pixel Art carved dimensional gateway (dims cleanly when dormant/unlit!)
+      const pKey: SpriteKey =
+        def?.targetDimension === 'hell'
+          ? 'portal_hell'
+          : def?.targetDimension === 'aether'
+            ? 'portal_aether'
+            : 'portal_cavern';
+      const pSprite = getSprite(pKey);
+      const isLit = obj.lit || def?.id === 'overworld_portal';
+
+      if (pSprite) {
+        const aspect = pSprite.naturalWidth / pSprite.naturalHeight;
+        const drawH = 74;
+        const drawW = drawH * aspect;
+
+        if (isLit) {
+          const halo = ctx.createRadialGradient(0, -16, 4, 0, -16, 44);
+          halo.addColorStop(0, `${accent}66`);
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(0, -16, 44, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        if (!isLit) {
+          ctx.globalAlpha = 0.62;
+          ctx.filter = 'grayscale(82%) brightness(0.68)';
+        }
+        ctx.drawImage(pSprite, -drawW / 2, -drawH + 14, drawW, drawH);
+        ctx.restore();
+
+        if (isLit) {
+          ctx.fillStyle = '#FFFFFF';
+          for (let i = 0; i < 4; i++) {
+            const a = timeSec * 2.6 + (i / 4) * Math.PI * 2;
+            ctx.fillRect(Math.cos(a) * 14 - 1.5, -20 + Math.sin(a) * 18 - 1.5, 3, 3);
+          }
+        } else {
+          // Subtle pulsing gold rune indicator showing this ancient gate can be ignited with resources
+          const pulse = 0.55 + Math.sin(timeSec * 3.2) * 0.35;
+          ctx.fillStyle = `rgba(253, 224, 71, ${pulse.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(0, -24, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#18130E';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+        break;
+      }
+
+      // Procedural fallback if sprite hasn't loaded yet
       const frameColor =
         def?.targetDimension === 'hell'
           ? '#2E1F3B'
@@ -934,26 +1033,23 @@ function drawWorldObject(
       ctx.fillStyle = frameColor;
       ctx.strokeStyle = '#0F1316';
       ctx.lineWidth = 2.4;
-      // Stone pillars + lintel arch
       ctx.fillRect(-24, -26, 9, 40);
       ctx.strokeRect(-24, -26, 9, 40);
       ctx.fillRect(15, -26, 9, 40);
       ctx.strokeRect(15, -26, 9, 40);
       ctx.fillRect(-26, -32, 52, 10);
       ctx.strokeRect(-26, -32, 52, 10);
-      // Glowing vortex core
-      const swirl = ctx.createRadialGradient(0, -6, 2, 0, -6, 20);
-      swirl.addColorStop(0, '#FFFFFF');
-      swirl.addColorStop(0.45, accent);
-      swirl.addColorStop(0.85, color);
-      swirl.addColorStop(1, 'rgba(10, 12, 18, 0.5)');
-      ctx.fillStyle = swirl;
-      ctx.fillRect(-15, -22, 30, 34);
-      // Orbiting portal motes
-      ctx.fillStyle = '#FFFFFF';
-      for (let i = 0; i < 4; i++) {
-        const a = timeSec * 2.6 + (i / 4) * Math.PI * 2;
-        ctx.fillRect(Math.cos(a) * 11 - 1.5, -5 + Math.sin(a) * 13 - 1.5, 3, 3);
+      if (isLit) {
+        const swirl = ctx.createRadialGradient(0, -6, 2, 0, -6, 20);
+        swirl.addColorStop(0, '#FFFFFF');
+        swirl.addColorStop(0.45, accent);
+        swirl.addColorStop(0.85, color);
+        swirl.addColorStop(1, 'rgba(10, 12, 18, 0.5)');
+        ctx.fillStyle = swirl;
+        ctx.fillRect(-15, -22, 30, 34);
+      } else {
+        ctx.fillStyle = 'rgba(15, 20, 28, 0.72)';
+        ctx.fillRect(-15, -22, 30, 34);
       }
       break;
     }
@@ -1479,6 +1575,60 @@ function drawCreature(
 
   ctx.translate(0, bob);
 
+  // HD-2D Pixel Art Wildlife & Dimension Creature Sprites!
+  const creatureSpriteKey: SpriteKey | null =
+    visual === 'deer' ||
+    visual === 'fox' ||
+    visual === 'sheep' ||
+    visual === 'wolf' ||
+    visual === 'crystal_beetle' ||
+    visual === 'magma_hound'
+      ? visual
+      : null;
+
+  if (creatureSpriteKey) {
+    const sp = getSprite(creatureSpriteKey);
+    if (sp) {
+      // Subtle bioluminescent / molten ground aura for Cavern & Hell creatures
+      if (visual === 'crystal_beetle' || visual === 'magma_hound') {
+        const aura = ctx.createRadialGradient(0, 2, 2, 0, 2, 26);
+        aura.addColorStop(
+          0,
+          visual === 'crystal_beetle' ? 'rgba(56, 189, 248, 0.36)' : 'rgba(249, 115, 22, 0.42)',
+        );
+        aura.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 2, 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const targetH =
+        visual === 'deer'
+          ? 52
+          : visual === 'wolf' || visual === 'magma_hound'
+            ? 44
+            : visual === 'sheep'
+              ? 38
+              : 40;
+      const aspect = sp.naturalWidth / sp.naturalHeight;
+      const drawW = targetH * aspect;
+      const facingLeft = Math.cos(c.facing) < -0.05;
+      const trotTilt = speed > 5 ? Math.sin(timeSec * 12 + c.x * 0.1) * 0.06 : 0;
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.rotate(trotTilt);
+      if (facingLeft) ctx.scale(-1, 1);
+      if (c.hitFlash && c.hitFlash > 0) {
+        ctx.filter = 'brightness(2.2) saturate(0.2)';
+      }
+      ctx.drawImage(sp, -drawW / 2, -targetH + 12, drawW, targetH);
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
+  }
+
   if (visual === 'fish') {
     ctx.rotate(c.facing);
     ctx.fillStyle = color;
@@ -1792,15 +1942,28 @@ function drawDroppedItem(
   ctx.arc(0, 0, 11, 0, Math.PI * 2);
   ctx.fill();
 
-  // Crisp pixel item diamond/crate
-  ctx.fillStyle = color;
-  ctx.strokeStyle = '#121518';
-  ctx.lineWidth = 2;
-  ctx.fillRect(-6, -6, 12, 12);
-  ctx.strokeRect(-6, -6, 12, 12);
+  // HD-2D Pixel Art Dropped Item Sprite (for foods & portals) with fallback
+  const itemSpriteKey = getFoodSpriteKey(drop.itemId);
+  const itemSprite = itemSpriteKey ? getSprite(itemSpriteKey) : null;
+  if (itemSprite) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    const aspect = itemSprite.naturalWidth / itemSprite.naturalHeight;
+    const dh = 20;
+    const dw = dh * aspect;
+    ctx.drawImage(itemSprite, -dw / 2, -dh / 2, dw, dh);
+    ctx.restore();
+  } else {
+    // Crisp pixel item diamond/crate
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#121518';
+    ctx.lineWidth = 2;
+    ctx.fillRect(-6, -6, 12, 12);
+    ctx.strokeRect(-6, -6, 12, 12);
 
-  ctx.fillStyle = accent;
-  ctx.fillRect(-3, -3, 6, 5);
+    ctx.fillStyle = accent;
+    ctx.fillRect(-3, -3, 6, 5);
+  }
 
   ctx.restore();
 }
@@ -1893,6 +2056,117 @@ function drawExplorerAvatar(
 
   ctx.translate(0, bob);
 
+  // HD-2D Pixel Art Armored Hero Sprite (dynamically switches across all 5 armor tiers!)
+  const heroSprite = getSprite(getHeroSpriteKey(armorDefense));
+  if (heroSprite) {
+    const drawH = 54;
+    const aspect = heroSprite.naturalWidth / heroSprite.naturalHeight;
+    const drawW = drawH * aspect;
+    const facingLeft = Math.cos(facing) < -0.05;
+    const walkTilt = Math.sin(walkPhase) * 0.055;
+    const swingTilt = isSwinging ? Math.sin(swingProgress * Math.PI) * (facingLeft ? -0.18 : 0.18) : 0;
+
+    // Subtle colored ground ring for co-op multiplayer readability
+    if (isRemote) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 15, 7, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.rotate(walkTilt + swingTilt);
+    if (facingLeft) ctx.scale(-1, 1);
+    ctx.drawImage(heroSprite, -drawW / 2, -drawH + 14, drawW, drawH);
+    ctx.restore();
+
+    // Animated tool/weapon swing overlay when swinging or holding pickaxe/axe/bow
+    const showToolOverlay =
+      isSwinging ||
+      (item && (item.toolKind === 'pickaxe' || item.toolKind === 'axe' || item.toolKind === 'bow'));
+    if (showToolOverlay) {
+      const eased = 1 - Math.pow(1 - swingProgress, 2.4);
+      const swingAngle = isSwinging ? -1.25 + eased * 2.55 : 0.35;
+      ctx.save();
+      ctx.rotate(facing + swingAngle);
+      if (item?.toolKind === 'pickaxe' || item?.toolKind === 'axe') {
+        ctx.fillStyle = '#7A4C2B';
+        ctx.fillRect(10, -1.8, 15, 3.6);
+        ctx.fillStyle = item.color;
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 1.3;
+        if (item.toolKind === 'pickaxe') {
+          ctx.beginPath();
+          ctx.moveTo(22, -10);
+          ctx.quadraticCurveTo(29, 0, 22, 10);
+          ctx.lineTo(19, 7);
+          ctx.quadraticCurveTo(23.5, 0, 19, -7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.roundRect(20, -8.5, 7, 11, 2.5);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (item?.toolKind === 'bow') {
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(14, 0, 9.5, -1.15, 1.15);
+        ctx.stroke();
+      } else if (isSwinging) {
+        // Gleaming sword sweep arc matching the wielded blade!
+        const bladeBase = item?.color ?? (armorDefense >= 12 ? '#F97316' : '#38BDF8');
+        const bladeEdge = item?.accentColor ?? '#FEF08A';
+        const bladeGrad = ctx.createLinearGradient(14, -3, 38, 3);
+        bladeGrad.addColorStop(0, '#FFFFFF');
+        bladeGrad.addColorStop(0.5, bladeEdge);
+        bladeGrad.addColorStop(1, bladeBase);
+        ctx.fillStyle = bladeGrad;
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(14, -2.5);
+        ctx.lineTo(31, -2);
+        ctx.lineTo(38, 0);
+        ctx.lineTo(31, 2);
+        ctx.lineTo(14, 2.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+
+    if (isRemote && name) {
+      ctx.save();
+      ctx.font = '700 11px "Plus Jakarta Sans", "Tajawal", sans-serif';
+      const w = ctx.measureText(name).width + 16;
+      ctx.fillStyle = 'rgba(15, 15, 35, 0.9)';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(x - w / 2, y - 56, w, 20, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FDF6E3';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(name, x, y - 46);
+      ctx.restore();
+    }
+    return;
+  }
+
+  // Procedural fallback before sprite image finishes loading
   // Articulated leather/iron boots with walking stride
   ctx.fillStyle = armorDefense >= 5 ? '#475569' : '#3B2314';
   ctx.beginPath();

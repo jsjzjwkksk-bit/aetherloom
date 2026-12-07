@@ -88,8 +88,11 @@ export type VisualArchetype =
   | 'well'
   | 'deer'
   | 'fox'
+  | 'sheep'
   | 'camel'
   | 'wolf'
+  | 'crystal_beetle'
+  | 'magma_hound'
   | 'fish'
   | 'butterfly'
   | 'firefly'
@@ -110,6 +113,7 @@ export type VisualArchetype =
   | 'torch'
   | 'bed'
   | 'crop'
+  | 'berry_bush'
   | 'dimension_portal';
 
 export interface ElementDef {

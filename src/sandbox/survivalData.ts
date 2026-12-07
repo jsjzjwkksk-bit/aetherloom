@@ -238,6 +238,17 @@ export const SURVIVAL_ITEMS: Record<string, SurvivalItemDef> = {
     hungerRestore: 4,
     healRestore: 12,
   },
+  mushroom_stew: {
+    id: 'mushroom_stew',
+    name: { en: 'Mushroom Stew', ar: 'شوربة الفطر الساخنة' },
+    description: { en: 'Steaming forest stew restoring 10 hunger and 6 health.', ar: 'شوربة دافئة تعيد 10 جوع و6 صحة.' },
+    category: 'food',
+    maxStack: 16,
+    color: '#B45309',
+    accentColor: '#FDE68A',
+    hungerRestore: 10,
+    healRestore: 6,
+  },
 
   // === TOOLS & WEAPONS (15) ===
   wood_pickaxe: {
@@ -503,6 +514,39 @@ export const SURVIVAL_ITEMS: Record<string, SurvivalItemDef> = {
     accentColor: '#CBD5E1',
     armorSlot: 'boots',
     defense: 2,
+  },
+  crystal_helmet: {
+    id: 'crystal_helmet',
+    name: { en: 'Crystal Helm', ar: 'خوذة الكريستال' },
+    description: { en: '+3 Armor defense.', ar: '+3 دفاع.' },
+    category: 'armor',
+    maxStack: 1,
+    color: '#0284C7',
+    accentColor: '#67E8F9',
+    armorSlot: 'helmet',
+    defense: 3,
+  },
+  crystal_chest: {
+    id: 'crystal_chest',
+    name: { en: 'Crystal Plate', ar: 'درع الكريستال' },
+    description: { en: '+4 Armor defense.', ar: '+4 دفاع.' },
+    category: 'armor',
+    maxStack: 1,
+    color: '#0369A1',
+    accentColor: '#38BDF8',
+    armorSlot: 'chestplate',
+    defense: 4,
+  },
+  crystal_boots: {
+    id: 'crystal_boots',
+    name: { en: 'Crystal Greaves', ar: 'حذاء الكريستال' },
+    description: { en: '+3 Armor defense.', ar: '+3 دفاع.' },
+    category: 'armor',
+    maxStack: 1,
+    color: '#075985',
+    accentColor: '#BAE6FD',
+    armorSlot: 'boots',
+    defense: 3,
   },
   emberite_helmet: {
     id: 'emberite_helmet',
@@ -928,6 +972,36 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     ingredients: [{ itemId: 'iron_ingot', count: 4 }],
   },
   {
+    id: 'r_crystal_helmet',
+    outputItemId: 'crystal_helmet',
+    outputCount: 1,
+    station: 'workbench',
+    ingredients: [
+      { itemId: 'crystal_shard', count: 4 },
+      { itemId: 'iron_ingot', count: 2 },
+    ],
+  },
+  {
+    id: 'r_crystal_chest',
+    outputItemId: 'crystal_chest',
+    outputCount: 1,
+    station: 'workbench',
+    ingredients: [
+      { itemId: 'crystal_shard', count: 6 },
+      { itemId: 'iron_ingot', count: 3 },
+    ],
+  },
+  {
+    id: 'r_crystal_boots',
+    outputItemId: 'crystal_boots',
+    outputCount: 1,
+    station: 'workbench',
+    ingredients: [
+      { itemId: 'crystal_shard', count: 4 },
+      { itemId: 'iron_ingot', count: 2 },
+    ],
+  },
+  {
     id: 'r_emberite_helmet',
     outputItemId: 'emberite_helmet',
     outputCount: 1,
@@ -1038,7 +1112,36 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
       { itemId: 'coal', count: 1 },
     ],
   },
+  {
+    id: 'r_mushroom_stew',
+    outputItemId: 'mushroom_stew',
+    outputCount: 1,
+    station: 'furnace',
+    ingredients: [
+      { itemId: 'berries', count: 2 },
+      { itemId: 'fiber', count: 2 },
+      { itemId: 'wood_log', count: 1 },
+    ],
+  },
 ];
+
+export const PORTAL_ACTIVATION_COSTS: Record<
+  string,
+  Array<{ itemId: string; count: number }>
+> = {
+  cavern_portal: [
+    { itemId: 'stone_chunk', count: 6 },
+    { itemId: 'iron_ingot', count: 2 },
+  ],
+  hell_portal: [
+    { itemId: 'obsidian_block', count: 6 },
+    { itemId: 'crystal_shard', count: 3 },
+  ],
+  aether_portal: [
+    { itemId: 'gold_ingot', count: 4 },
+    { itemId: 'emberite_ingot', count: 2 },
+  ],
+};
 
 export const DIMENSION_META: Record<
   DimensionId,
@@ -1277,6 +1380,11 @@ export function getHarvestDropsForObject(
       ];
     case 'mushroom':
       return [{ itemId: 'berries', count: 2 }];
+    case 'berry_bush':
+      return [
+        { itemId: 'berries', count: 3 },
+        { itemId: 'fiber', count: 1 },
+      ];
     case 'mountain':
     case 'stone':
     case 'statue':

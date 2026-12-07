@@ -366,13 +366,14 @@ function generateCavernDimension(seed: number): DimensionData {
     }
   }
 
-  // Friendly glowing wisps in cavern
-  for (let i = 0; i < 6; i++) {
-    const wx = (cx + (rng() - 0.5) * 32) * TILE_SIZE;
-    const wy = (cy + (rng() - 0.5) * 32) * TILE_SIZE;
+  // Unique Deep Cavern wildlife: bioluminescent Crystal Beetles + glowing wisps
+  for (let i = 0; i < 10; i++) {
+    const wx = (cx + (rng() - 0.5) * 34) * TILE_SIZE;
+    const wy = (cy + (rng() - 0.5) * 34) * TILE_SIZE;
+    const isBeetle = i < 6;
     creatures.push({
       id: `cav_c_${seed}_${i}`,
-      elementId: 'wisp',
+      elementId: isBeetle ? 'crystal_beetle' : 'wisp',
       x: wx,
       y: wy,
       vx: 0,
@@ -381,7 +382,9 @@ function generateCavernDimension(seed: number): DimensionData {
       homeY: wy,
       facing: 0,
       aiTimer: 1.5,
-      mood: 'soar',
+      mood: isBeetle ? 'wander' : 'soar',
+      hp: isBeetle ? 20 : 12,
+      maxHp: isBeetle ? 20 : 12,
     });
   }
 
@@ -526,12 +529,14 @@ function generateHellDimension(seed: number): DimensionData {
     }
   }
 
-  for (let i = 0; i < 4; i++) {
-    const wx = (cx + (rng() - 0.5) * 28) * TILE_SIZE;
-    const wy = (cy + (rng() - 0.5) * 28) * TILE_SIZE;
+  // Unique Infernal Ashlands wildlife: Magma Hounds + Sun Phoenixes
+  for (let i = 0; i < 9; i++) {
+    const wx = (cx + (rng() - 0.5) * 32) * TILE_SIZE;
+    const wy = (cy + (rng() - 0.5) * 32) * TILE_SIZE;
+    const isHound = i < 6;
     creatures.push({
       id: `hell_c_${seed}_${i}`,
-      elementId: 'phoenix',
+      elementId: isHound ? 'magma_hound' : 'phoenix',
       x: wx,
       y: wy,
       vx: 0,
@@ -540,7 +545,9 @@ function generateHellDimension(seed: number): DimensionData {
       homeY: wy,
       facing: 0,
       aiTimer: 1.5,
-      mood: 'soar',
+      mood: isHound ? 'wander' : 'soar',
+      hp: isHound ? 26 : 16,
+      maxHp: isHound ? 26 : 16,
     });
   }
 
@@ -888,14 +895,20 @@ export function generateOpenWorld(options: {
   pushObj('tree', cx + 4, cy + 3, 1.0, true);
   pushObj('coal_vein', cx + 3, cy + 1, 1, false);
   pushObj('iron_vein', cx + 4, cy - 1, 1, false);
+  pushObj('berry_bush', cx - 5, cy - 2, 1, true);
+  pushObj('berry_bush', cx + 5, cy + 1, 1, true);
   pushObj('chest', cx - 4, cy - 1, 1, false);
-  pushObj('cavern_portal', cx, cy - 5, 1.1, true);
+  // Dormant ancient Cavern Gate (lit=false in survival until ignited with gathered resources, or craft a new one!)
+  pushObj('cavern_portal', cx, cy - 5, 1.1, options.mode === 'creative');
 
-  // Starter friendly NPCs + local wildlife near spawn
+  // Starter friendly NPCs + rich Overworld wildlife near spawn
   pushCreature('villager', cx - 1, cy - 2);
   pushCreature('alchemist', cx + 2, cy + 1);
   pushCreature('butterfly', cx + 1, cy + 2);
   pushCreature('deer', cx - 6, cy + 4);
+  pushCreature('fox', cx + 5, cy - 4);
+  pushCreature('sheep', cx - 6, cy - 4);
+  pushCreature('wolf', cx + 8, cy + 5);
   pushCreature('fish', cx + 7, cy + 1);
 
   // 2B. Generate a Village to the West & an Ancient Dungeon Ruin to the South-East
@@ -929,7 +942,7 @@ export function generateOpenWorld(options: {
     pushObj('stone_wall', dxR - 3, dyR + 3);
     pushObj('stone_wall', dxR + 3, dyR + 3);
     pushObj('chest', dxR, dyR, 1.05, false);
-    pushObj('hell_portal', dxR + 2, dyR - 2, 1.1, true);
+    pushObj('hell_portal', dxR + 2, dyR - 2, 1.1, options.mode === 'creative');
     hostiles.push(
       createHostileEntity(`ow_h_${options.seed}_1`, 'shadow_stalker', (dxR - 1.5) * TILE_SIZE, (dyR + 1.5) * TILE_SIZE),
       createHostileEntity(`ow_h_${options.seed}_2`, 'bone_archer', (dxR + 1.5) * TILE_SIZE, (dyR + 1.5) * TILE_SIZE),
@@ -957,11 +970,11 @@ export function generateOpenWorld(options: {
         if (t === 'forest' && roll < 0.42) {
           pushObj(roll < 0.08 ? 'mushroom' : 'forest', jx, jy, 0.9 + rng() * 0.25);
           occupied.add(key);
-        } else if (t === 'grass' && roll < 0.16) {
-          pushObj(roll < 0.08 ? 'tree' : roll < 0.12 ? 'flower' : 'coal_vein', jx, jy, 0.9 + rng() * 0.22);
+        } else if (t === 'grass' && roll < 0.18) {
+          pushObj(roll < 0.07 ? 'tree' : roll < 0.11 ? 'berry_bush' : roll < 0.14 ? 'flower' : 'coal_vein', jx, jy, 0.9 + rng() * 0.22);
           occupied.add(key);
-        } else if (t === 'meadow' && roll < 0.22) {
-          pushObj(roll < 0.12 ? 'flower' : roll < 0.18 ? 'tree' : 'wheat_crop', jx, jy, 0.9 + rng() * 0.2);
+        } else if (t === 'meadow' && roll < 0.24) {
+          pushObj(roll < 0.08 ? 'flower' : roll < 0.13 ? 'berry_bush' : roll < 0.19 ? 'tree' : 'wheat_crop', jx, jy, 0.9 + rng() * 0.2);
           occupied.add(key);
         } else if (t === 'sand' && roll < 0.12) {
           pushObj(roll < 0.065 ? 'palm' : roll < 0.1 ? 'gold_vein' : 'pyramid', jx, jy, roll < 0.065 ? 0.95 : 0.88);
@@ -980,14 +993,14 @@ export function generateOpenWorld(options: {
           occupied.add(key);
         }
 
-        if (creatures.length < 48 && rng() < 0.032) {
+        if (creatures.length < 56 && rng() < 0.038) {
           if (t === 'shallow_water' || t === 'deep_water') pushCreature('fish', jx, jy);
-          else if (t === 'sand') pushCreature(rng() < 0.55 ? 'fox' : 'camel', jx, jy);
-          else if (t === 'forest') pushCreature(rng() < 0.5 ? 'deer' : 'owl', jx, jy);
-          else if (t === 'meadow' || t === 'grass') pushCreature(rng() < 0.5 ? 'butterfly' : 'firefly', jx, jy);
+          else if (t === 'sand') pushCreature(rng() < 0.6 ? 'fox' : 'camel', jx, jy);
+          else if (t === 'forest') pushCreature(rng() < 0.55 ? 'deer' : rng() < 0.8 ? 'fox' : 'owl', jx, jy);
+          else if (t === 'meadow' || t === 'grass') pushCreature(rng() < 0.5 ? 'sheep' : rng() < 0.78 ? 'deer' : 'butterfly', jx, jy);
           else if (t === 'snow') pushCreature('wolf', jx, jy);
-          else if (t === 'crystal_floor') pushCreature(rng() < 0.5 ? 'golem' : 'wisp', jx, jy);
-          else if (t === 'obsidian') pushCreature('phoenix', jx, jy);
+          else if (t === 'crystal_floor') pushCreature(rng() < 0.6 ? 'crystal_beetle' : 'wisp', jx, jy);
+          else if (t === 'obsidian') pushCreature(rng() < 0.6 ? 'magma_hound' : 'phoenix', jx, jy);
         }
       }
     }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { getFoodSpriteKey, getSpriteUrl } from '../../sandbox/spriteAtlas';
 import { SURVIVAL_ITEMS } from '../../sandbox/survivalData';
 
 export const PixelHeart: React.FC<{ state: 'full' | 'half' | 'empty'; className?: string }> = ({
@@ -60,6 +61,20 @@ export const PixelItemIcon: React.FC<{ itemId: string; className?: string }> = (
   itemId,
   className = 'w-7 h-7',
 }) => {
+  const spriteKey = getFoodSpriteKey(itemId);
+  if (spriteKey) {
+    return (
+      <img
+        src={getSpriteUrl(spriteKey)}
+        alt=""
+        draggable={false}
+        style={{ imageRendering: 'pixelated' }}
+        className={`${className} object-contain`}
+        aria-hidden="true"
+      />
+    );
+  }
+
   const def = SURVIVAL_ITEMS[itemId];
   const color = def?.color ?? '#D4A455';
   const accent = def?.accentColor ?? '#FEF08A';

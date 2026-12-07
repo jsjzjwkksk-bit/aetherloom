@@ -262,4 +262,12 @@ test('WorldRoomStore validates IDs, supports Survival & Creative modes, and sync
   );
   assert.equal(applied.length, 1);
   assert.equal(applied[0].terrain, 'hell_ash');
+
+  // Dimension-unique wildlife & dormant survival portal gating
+  assert.ok(created.creatures.some((c) => c.elementId === 'sheep'));
+  assert.ok(getDimensionData(created, 'cavern').creatures.some((c) => c.elementId === 'crystal_beetle'));
+  assert.ok(getDimensionData(created, 'hell').creatures.some((c) => c.elementId === 'magma_hound'));
+  const starterPortal = created.objects.find((o) => o.elementId === 'cavern_portal');
+  assert.ok(starterPortal);
+  assert.equal(starterPortal.lit, false);
 });

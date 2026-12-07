@@ -19,6 +19,7 @@ import {
   applyArmorMitigation,
   buildProgressionGoals,
   computeArmorDefense,
+  countItemInInventory,
   CRAFTING_RECIPES,
   craftRecipe,
   createEmptyEquipment,
@@ -30,6 +31,8 @@ import {
   getItemDef,
   getToolStats,
   HOTBAR_SIZE,
+  PORTAL_ACTIVATION_COSTS,
+  removeItemFromInventory,
   SURVIVAL_ITEMS,
 } from './survivalData';
 import {
@@ -1181,6 +1184,40 @@ export class AetherloomEngine {
 
     if (def.interactive === 'dim_portal' && def.targetDimension) {
       if (dist <= 135 || this.world.mode === 'creative') {
+        // In Survival mode, dormant ancient portals (lit === false) must be ignited with gathered resources!
+        if (this.world.mode === 'survival' && !obj.lit && def.id !== 'overworld_portal') {
+          const costs = PORTAL_ACTIVATION_COSTS[def.id] ?? [];
+          const hasAll = costs.every((c) => countItemInInventory(this.inventory, c.itemId) >= c.count);
+          if (!hasAll) {
+            const neededText = costs
+              .map((c) => {
+                const iDef = getItemDef(c.itemId);
+                return `${c.count} ${iDef ? pickText(iDef.name, this.lang) : c.itemId}`;
+              })
+              .join(' + ');
+            this.showToast(
+              this.lang === 'ar'
+                ? `بوابة خامدة! اجمع: ${neededText} لتفعيلها (أو اصنع بوابة)`
+                : `Dormant portal! Gather ${neededText} to ignite (or craft at Workbench)`,
+              '#F59E0B',
+            );
+            return true;
+          }
+          for (const c of costs) {
+            removeItemFromInventory(this.inventory, c.itemId, c.count);
+          }
+          obj.lit = true;
+          this.net.sendToggleLit(obj.id, this.activeDimension);
+          this.particles.burst(obj.x, obj.y, 28, 40, 145, def.accentColor, 3, 6, 0.35, 0.75);
+          this.audio.playDiscovery();
+          this.showToast(
+            this.lang === 'ar' ? 'تم تفعيل البوابة! اضغط للدخول.' : 'Portal ignited! Click again to enter.',
+            '#2DD4BF',
+          );
+          this.gainXp(15);
+          this.pushHud();
+          return true;
+        }
         this.enterDimension(def.targetDimension);
         return true;
       }
@@ -1419,10 +1456,27 @@ export class AetherloomEngine {
             const idx = dim.creatures.findIndex((c) => c.id === cr.id);
             if (idx !== -1) dim.creatures.splice(idx, 1);
             this.net.sendRemoveCreature(cr.id, this.activeDimension);
-            this.spawnItemDrops(cr.x, cr.y, [
-              { itemId: 'raw_meat', count: 2 },
-              { itemId: 'leather', count: 1 },
-            ]);
+            const wildlifeDrops =
+              cr.elementId === 'sheep'
+                ? [
+                    { itemId: 'raw_meat', count: 2 },
+                    { itemId: 'fiber', count: 3 },
+                  ]
+                : cr.elementId === 'crystal_beetle'
+                  ? [
+                      { itemId: 'crystal_shard', count: 2 },
+                      { itemId: 'raw_meat', count: 1 },
+                    ]
+                  : cr.elementId === 'magma_hound'
+                    ? [
+                        { itemId: 'cooked_meat', count: 2 },
+                        { itemId: 'emberite_ore', count: 1 },
+                      ]
+                    : [
+                        { itemId: 'raw_meat', count: 2 },
+                        { itemId: 'leather', count: 1 },
+                      ];
+            this.spawnItemDrops(cr.x, cr.y, wildlifeDrops);
             this.gainXp(5);
             this.pushHud();
           }
