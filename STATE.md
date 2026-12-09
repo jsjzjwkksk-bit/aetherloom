@@ -1,0 +1,23 @@
+# STATE.md — Aetherloom (نسج العوالم)
+
+- **Anchor:** `d802f71 (2026-12-09)` — GitHub Public: `https://github.com/jsjzjwkksk-bit/aetherloom` (`main`)
+- **Goal:** HD-2D top-down 2.5D living-world survival, harvesting, crafting, building & boss RPG built in **Godot 4.7.2** (`godot-aetherloom/`), alongside cleaned React/TS web sandbox (`src/`).
+- **Working:**
+  - Full Godot 4.7.2 HD-2D game (`2400×1600`, 5 biomes, wind/water shaders, `CanvasModulate`+`PointLight2D`, falling trees + stumps, ore mining, grid building, 25 items, 16 recipes, 3 difficulties, 13 procedural PCM WAV SFX, JSON save/load, Arabic/EN UI + live minimap) `[verified: godot.ps1 -Action check -> AETHERLOOM_FULL_2D_OK=true & 5 GPU frames SNAP_EXIT=0, scenes/main.tscn + scripts/game_world.gd]`
+  - 9 animated multi-frame HD-2D species (Deer, Fox, Sheep, Rabbit, Boar, Wolf, Goblin, Moss Golem, 2-phase Ancient Aether Wraith Boss) + ambient birds `[verified: GPU frames 02/04/05 inspected, scripts/creature_ai.gd + assets/sprites/creatures*_5x5.png]`
+  - Optional 3D comparison demos preserved (`demo_hd2d_3d.tscn`, `demo_stylized_3d.tscn`) `[verified: AETHERLOOM_3D_DEMOS_OK=true, scripts/demo_switcher.gd]`
+  - Web edition cleaned (Classic Arena removed) `[verified: npm run lint exit 0, 8/8 sandbox tests pass, npm run build exit 0, src/App.tsx + src/sandbox/engine.ts]`
+  - Public GitHub repo + comprehensive `README.md` with 5 live screenshots `[verified: GitHub API PRIVATE=False SHA=d802f71, README.md + docs/screenshots/]`
+- **Key files:**
+  - `godot-aetherloom/scenes/main.tscn` & `scripts/game_world.gd` — Entry scene, day/night/weather cycle, spawns, save/load, hitstop.
+  - `godot-aetherloom/scripts/world_terrain.gd` & `world_props.gd` — 5 biomes, animated river/bridges, falling trees, mining, cottage cutaway, building, magnetic drops.
+  - `godot-aetherloom/scripts/player_controller.gd` & `creature_ai.gd` — Hero combat/tools/stamina/hunger/27-slot inventory & 9-species FSM + Boss AI.
+  - `godot-aetherloom/scripts/ui_manager.gd`, `game_data.gd`, `difficulty_config.gd`, `atlas_loader.gd`, `audio_sfx.gd`, `save_manager.gd` — Arabic-first UI, 25 items/16 recipes, presets, shaders/atlases, SFX, JSON save (`user://aetherloom_save.json`).
+  - `godot-aetherloom/tools/godot.ps1`, `Play_Aetherloom_Godot.bat`, `Open_Godot_Editor.bat` — CLI `import`/`check` wrapper & 1-click desktop launchers.
+- **Decisions:**
+  - **Engine & Perspective Lock:** Primary target is **Godot 4.7.2 2D** (`GL Compatibility` / ANGLE for user's `Intel HD Graphics 4000`), strictly **Top-Down 2.5D Orthographic** (`Camera2D`, `y_sort_enabled = true`, `Nearest` filter). User explicitly rejected switching main game to 3D after comparing demos.
+  - **Art & Language:** Grounded non-cartoonish HD-2D pixel art (no geometric/AI-slop placeholders); natural Egyptian/Standard Arabic UI (`SystemFont` fallback — never commit proprietary `.ttf` binaries).
+  - **Scope:** Classic Arena permanently removed; focus solely on Aetherloom.
+  - **Workflow Gotchas:** Always run `godot.ps1 -Action import` after adding new `class_name` scripts or sprites, then `godot.ps1 -Action check`; GUI windows spawned from headless/agent shells do not appear visibly on user's desktop (use `--snapshot-final=<dir>` for visual verification and let user press `F5` / `.bat`).
+- **Next:**
+  - Playtest feedback pass from user, then expand: enterable Cavern/Hell/Aether dimension scenes through the 3 portals, quest/journal progression, NPC villagers/trading, expanded boss roster, and optional Godot Web/Windows release exports (export templates not yet installed).
