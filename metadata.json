@@ -1,8 +1,5 @@
 {
-  "name": "حارس الواحة",
-  "description": "لعبة أكشن صحراوية ثنائية الأبعاد للدفاع عن الواحة المقدسة ضد موجات أرواح الرمال.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
+  "name": "Aetherloom — نسج العوالم",
+  "description": "Living World Sandbox & Survival adventure across four interconnected dimensions with crafting, elemental alchemy, and co-op.",
+  "requestFramePermissions": []
 }

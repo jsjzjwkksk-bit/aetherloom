@@ -1,4 +1,4 @@
-import type { FloaterPool, ParticlePool } from '../game/particles';
+import type { FloaterPool, ParticlePool } from './particles';
 import {
   drawCreatureSpeechBubble,
   drawExplorerAvatar,

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ClassicArenaView } from './components/ClassicArenaView';
 import { AetherTitleScreen } from './components/sandbox/AetherTitleScreen';
 import {
   CoopPanel,
@@ -39,7 +38,6 @@ import type {
   WorldData,
 } from './sandbox/types';
 
-type AppMode = 'sandbox' | 'classic';
 type SandboxPhase = 'title' | 'playing' | 'paused';
 
 const INITIAL_HUD: SandboxHudSnapshot = {
@@ -89,7 +87,6 @@ const INITIAL_HUD: SandboxHudSnapshot = {
 };
 
 export default function App() {
-  const [appMode, setAppMode] = useState<AppMode>('sandbox');
   const [lang, setLang] = useState<Language>(() => loadSavedLanguage());
   const [phase, setPhase] = useState<SandboxPhase>('title');
   const [hud, setHud] = useState<SandboxHudSnapshot>(() => ({ ...INITIAL_HUD, lang: loadSavedLanguage() }));
@@ -128,9 +125,8 @@ export default function App() {
     engineRef.current?.setLanguage(lang);
   }, [lang]);
 
-  // Mount isolated Aetherloom Canvas Engine once when in sandbox mode
+  // Mount isolated Aetherloom Canvas Engine once
   useEffect(() => {
-    if (appMode !== 'sandbox') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -200,11 +196,10 @@ export default function App() {
       engineRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appMode]);
+  }, []);
 
   // Global keyboard shortcuts for Sandbox Panels (I = Inventory, G = Goals, C = Crucible, E = Co-op, M = Minimap, Escape)
   useEffect(() => {
-    if (appMode !== 'sandbox') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement) {
         const tag = e.target.tagName;
@@ -256,7 +251,6 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
-    appMode,
     phase,
     hud.mode,
     hud.isDead,
@@ -415,10 +409,6 @@ export default function App() {
     }
   }, [openChestId]);
 
-  if (appMode === 'classic') {
-    return <ClassicArenaView lang={lang} onExitClassic={() => setAppMode('sandbox')} />;
-  }
-
   const progressionGoals = engineRef.current?.getProgressionGoals() ?? [];
 
   return (
@@ -442,7 +432,6 @@ export default function App() {
           onPlayCreative={handlePlayCreative}
           onOpenWorlds={() => setWorldHubState({ open: true, tab: 'saved' })}
           onOpenJoinRoom={() => setWorldHubState({ open: true, tab: 'join' })}
-          onOpenClassicArena={() => setAppMode('classic')}
           onToggleLanguage={handleToggleLanguage}
           onToggleMute={handleToggleMute}
         />

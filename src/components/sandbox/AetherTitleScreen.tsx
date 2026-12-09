@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Compass, Globe, Hammer, Map, Swords, Users, Volume2, VolumeX } from 'lucide-react';
+import { Compass, Globe, Hammer, Map, Users, Volume2, VolumeX } from 'lucide-react';
 import { localizeWorldName, pickText, UI_STRINGS, type Language } from '../../i18n/translations';
 
 interface AetherTitleScreenProps {
@@ -12,7 +12,6 @@ interface AetherTitleScreenProps {
   onPlayCreative: () => void;
   onOpenWorlds: () => void;
   onOpenJoinRoom: () => void;
-  onOpenClassicArena: () => void;
   onToggleLanguage: () => void;
   onToggleMute: () => void;
 }
@@ -26,7 +25,6 @@ export const AetherTitleScreen: React.FC<AetherTitleScreenProps> = ({
   onPlayCreative,
   onOpenWorlds,
   onOpenJoinRoom,
-  onOpenClassicArena,
   onToggleLanguage,
   onToggleMute,
 }) => {
@@ -172,21 +170,6 @@ export const AetherTitleScreen: React.FC<AetherTitleScreenProps> = ({
               <span>{t(UI_STRINGS.joinRoom)}</span>
             </button>
           </div>
-        </div>
-
-        {/* Preserved Classic Arena Mode Link */}
-        <div>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.currentTarget.blur();
-              onOpenClassicArena();
-            }}
-            className="pointer-events-auto inline-flex items-center gap-1.5 text-xs font-semibold text-[#C9B99B] hover:text-[#FDE68A] transition-colors cursor-pointer"
-          >
-            <Swords className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{t(UI_STRINGS.classicArena)}</span>
-          </button>
         </div>
       </motion.div>
 

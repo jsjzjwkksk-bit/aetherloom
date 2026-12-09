@@ -1,5 +1,5 @@
-import { GameAudio } from '../game/audio';
-import { FloaterPool, ParticlePool } from '../game/particles';
+import { GameAudio } from './audio';
+import { FloaterPool, ParticlePool } from './particles';
 import { pickText, UI_STRINGS, type Language } from '../i18n/translations';
 import {
   checkNearbySecrets,
@@ -2700,5 +2700,6 @@ export class AetherloomEngine {
     this.canvas.removeEventListener('wheel', this.onWheel);
     this.resizeObserver?.disconnect();
     this.net.destroy();
+    this.audio.destroy();
   }
 }

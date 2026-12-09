@@ -1,0 +1,6 @@
+.godot/
+builds/
+logs/
+*.translation
+assets/fonts/*.ttf
+assets/fonts/*.ttf.import

@@ -59,7 +59,6 @@ export const UI_STRINGS = {
   gameModeLabel: { en: 'Game Mode', ar: 'نمط اللعب' },
   worldsHub: { en: 'My Worlds', ar: 'عوالمي' },
   joinRoom: { en: 'Join Co-op', ar: 'انضم لصديق' },
-  classicArena: { en: 'Oasis Arena', ar: 'ساحة الواحة' },
   languageToggle: { en: 'العربية', ar: 'English' },
   controlsHint: {
     en: 'WASD Move · Hold Click Mine / Attack · 1-9 Hotbar · I Craft & Bag · G Goals · F Eat · C Crucible · E Co-op',
@@ -252,7 +251,6 @@ export const UI_STRINGS = {
   portalNeedPair: { en: 'Place a second Portal to teleport between them', ar: 'ضع بوابة ثانية للانتقال السريع بينهما' },
   toggledLight: { en: 'Flame toggled', ar: 'تم إشعال/إطفاء الشعلة' },
   harvestedElement: { en: 'Sampled into Crucible:', ar: 'أُضيف إلى بوتقة الدمج:' },
-  returnToSandbox: { en: 'Return to Aetherloom', ar: 'العودة إلى نسج العوالم' },
   // NPC greetings & hints
   npcHints: [
     {

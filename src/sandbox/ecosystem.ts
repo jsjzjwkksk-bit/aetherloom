@@ -1,4 +1,4 @@
-import type { ParticlePool } from '../game/particles';
+import type { ParticlePool } from './particles';
 import { getElementDef } from './elements';
 import {
   OPEN_WORLD_H,
